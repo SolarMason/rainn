@@ -11,13 +11,18 @@ A mobile-first, iOS-glassmorphic website for **Rainns Management** professional 
 ├── pricing.html        # Complete pricing catalog + terms
 ├── checklist.html      # Room-by-room checklist
 ├── about.html          # About page
+├── job.html            # Cleaner's job card (opened from a booking text)
+├── tools/sync-prices.mjs  # Writes prices from data.js into the pages
 ├── 404.html            # Custom not-found
 ├── robots.txt          # Search + AI crawler allowlist
 ├── sitemap.xml         # XML sitemap
 ├── CNAME               # Custom domain (mirrors the Pages setting)
 └── assets/
     ├── styles.css      # Full design system (glassmorphism, mobile-first)
-    ├── app.js          # Quote calculator + mobile nav (vanilla JS)
+    ├── data.js         # THE price list + business details (edit prices here)
+    ├── schedule.json   # Days marked as full
+    ├── app.js          # Quote calculator, text booking, menus (vanilla JS)
+    ├── job.js          # Cleaner's job card
     ├── favicon.svg     # Vector favicon
     ├── apple-touch-icon.png  # iOS home-screen icon
     ├── og-image.png    # Social share image (1200×630)
@@ -39,17 +44,54 @@ deploy that setting is what counts. The `CNAME` file is kept in step with it so 
 DNS: **A records** for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
 `185.199.111.153`, and a **CNAME** for `www` → `solarmason.github.io`.
 
-## Editing the price catalog
+## Everything runs from this repo
 
-All prices live in **two places** and must be kept in sync:
+There is no server, database or outside service. Bookings travel by text message, and the
+only "admin" is editing two small files here (GitHub's website and phone app both let you
+edit a file and save it — the site republishes itself in about a minute).
 
-- **`assets/app.js`** — the `PRICING` object drives the live calculator (and the add-on prices shown inside it).
-- **`pricing.html`** — the human-readable tables users browse.
+### Change a price — `assets/data.js`
 
-To change a price:
-1. Update the number in `PRICING` inside `app.js`.
-2. Update the matching cell in `pricing.html`.
-3. Commit both. GitHub Pages redeploys automatically.
+Every price is in the `PRICING` list in **`assets/data.js`**, and nowhere else. Change the
+number, save, done: the calculator, the pricing page, the home page and the booking text all
+follow. (The publish step runs `node tools/sync-prices.mjs`, which writes the numbers into
+the pages; `node tools/sync-prices.mjs --check` tells you if anything is out of step.)
+
+A few prices are still written out in sentences (the FAQ answers and the plan cards on the
+home page). If you change a studio or "from" price, search the pages for the old number.
+
+Business details — phone, email, the Google review link, closed weekdays — are in the `SITE`
+list at the top of the same file.
+
+### Mark a day as full — `assets/schedule.json`
+
+```json
+{
+  "booked": ["2027-01-01", "2027-01-16"],
+  "note": "Holiday week — limited openings."
+}
+```
+
+Days listed under `booked` disappear from the "Next open days" picker and are refused with
+"the next opening is …". `note` is an optional line shown under the picker. Sundays are
+always closed (set in `assets/data.js`).
+
+### How a booking flows
+
+1. The customer builds a quote and taps **Text my request** — their Messages app opens with
+   the request written out, addressed to the business line.
+2. The last line of that text is a **Job details** link. Tapping it opens the job card
+   (`job.html`): address with directions, entry notes, what was quoted, and the room-by-room
+   checklist for that exact clean, with boxes to tick.
+3. The job card has ready-made texts back to the customer — **Confirm booking**,
+   **On my way**, **All done** — and a button to send the job on to a cleaner.
+
+The job's details ride inside the link itself; nothing is stored online. Ticks and the
+customer's number are remembered only on the phone that entered them. Returning customers
+are offered "Book it again" from what their own phone remembers.
+
+The checklist on the job card is read from `checklist.html`, so editing that page updates
+both.
 
 ## SEO checklist (already done)
 

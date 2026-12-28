@@ -135,95 +135,7 @@
 /* ============================================================
    QUOTE CALCULATOR
    ============================================================ */
-const PRICING = {
-  // Residential — Standard (Whole Home) [one-time, weekly/biweekly, monthly]
-  standard:{
-    studio:[185,149,155],
-    br1   :[235,189,199],
-    br2   :[285,229,239],
-    br3   :[365,289,305],
-    br4   :[445,359,375],
-    br5   :null,
-  },
-  // Deep Clean [standard, as first visit on a plan]
-  deep:{
-    studio:[315,249],
-    br1:[385,309],
-    br2:[465,375],
-    br3:[565,455],
-    br4:[685,549],
-    br5:null,
-  },
-  // Move-in/out [standard, 4+/yr volume]
-  move:{
-    studio:[305,275],
-    br1:[365,329],
-    br2:[445,399],
-    br3:[545,489],
-    br4:[665,599],
-    br5:null,
-  },
-  // Airbnb turnover [single, host plan]
-  airbnb:{
-    studio:[135,115],
-    br1:[165,129],
-    br2:[215,169],
-    br3:[285,229],
-    br4:[355,289],
-    br5:null,
-  },
-  // Commercial [one-time, weekly contract, 2-5x weekly contract]
-  commercial:{
-    sqft1000:[225,179,159],
-    sqft2500:[385,309,279],
-    sqft5000:[595,479,429],
-    sqft10k :null,
-    sqft10kp:null,
-  },
-  // Add-ons — Kitchen [standard, on-a-plan]
-  addons:{
-    fridge      :{label:'Inside refrigerator', std:65, plan:49},
-    oven        :{label:'Inside oven', std:70, plan:55},
-    freezer     :{label:'Inside freezer', std:45, plan:35},
-    cabFront    :{label:'Cabinet fronts', std:65, plan:49},
-    cabInt      :{label:'Cabinet interiors (emptied)', std:85, plan:69},
-    hood        :{label:'Range hood & filter degrease', std:55, plan:45},
-    dishes      :{label:'Dishwashing / put-away', std:35, plan:29},
-    baseboards  :{label:'Baseboards (whole home)', std:60, plan:49},
-    doors       :{label:'Interior doors & frames', std:45, plan:35},
-    walls       :{label:'Wall spot-washing', std:50, plan:40},
-    vents       :{label:'Vents & registers', std:40, plan:32},
-    laundry     :{label:'Laundry (wash/dry/fold, per load)', std:45, plan:35},
-    petHair     :{label:'Pet hair removal treatment', std:75, plan:59},
-    petOdor     :{label:'Pet odor treatment', std:85, plan:69},
-    sanitize    :{label:'High-touch sanitization', std:95, plan:75},
-  },
-  // Per-unit add-ons (quantity)
-  qtyAddons:{
-    windows     :{label:'Interior windows', std:12, plan:10, unit:'window'},
-    fans        :{label:'Ceiling fans', std:18, plan:15, unit:'fan'},
-    blinds      :{label:'Blinds', std:15, plan:12, unit:'set'},
-  },
-  // Airbnb host add-ons (fixed price, plan discount doesn't apply)
-  airbnbAddons:{
-    laundryOn  :{label:'Laundry — on-site', price:45},
-    laundryOff :{label:'Laundry — off-site pickup', price:65},
-    restock    :{label:'Consumables restocking', price:35},
-    hottub     :{label:'Hot tub visual inspection', price:20},
-    walkthrough:{label:'Property walkthrough (owner check)', price:30},
-  },
-  // Commercial add-ons
-  commAddons:{
-    windows:{label:'Interior window cleaning', price:10, unit:'window'},
-    restroom:{label:'Restroom deep sanitization', price:95, unit:'restroom'},
-    breakroom:{label:'Break room / kitchenette detail', price:75},
-  },
-  // Frequency discount labels
-  freqCol:{once:0, weekly:1, biweekly:1, monthly:2},
-  freqLabel:{once:'One-time', weekly:'Weekly recurring', biweekly:'Biweekly recurring', monthly:'Monthly recurring'},
-  bedroomLabel:{studio:'Studio / 1 Bath',br1:'1 Bedroom',br2:'2 Bedroom',br3:'3 Bedroom',br4:'4 Bedroom',br5:'5+ Bedroom / Estate'},
-  sqftLabel:{sqft1000:'Under 1,000 sq ft',sqft2500:'1,000 – 2,500 sq ft',sqft5000:'2,500 – 5,000 sq ft',sqft10k:'5,000 – 10,000 sq ft',sqft10kp:'Over 10,000 sq ft'},
-};
+// PRICING and SITE come from assets/data.js (loaded before this file).
 
 const fmt = n => (typeof n === 'number') ? '$'+n.toLocaleString('en-US',{maximumFractionDigits:0}) : n;
 
@@ -248,13 +160,12 @@ const state = {
   contact:{name:'',email:'',address:'',date:'',window:'any',entry:'',notes:''},
 };
 
-const PHONE_DISPLAY = '570.468.4396';
-const PHONE_TEL = '+15704684396';
-const QUOTE_EMAIL = 'aresivan15@icloud.com';
-const EMERGENCY_RATE = 0.25;
+const PHONE_DISPLAY = SITE.phoneDisplay;
+const PHONE_TEL = SITE.phoneTel;
+const QUOTE_EMAIL = SITE.email;
+const EMERGENCY_RATE = SITE.emergencyRate;
 // Arrival windows inside working hours (Mon–Sat, 7am–7pm)
 const WINDOWS = {any:'Any time', morning:'Morning 7–11am', midday:'Midday 11am–3pm', afternoon:'Afternoon 3–7pm'};
-const CLOSED_DAY = 0; // Sunday
 // "sms:number?&body=" is the form both iPhone and Android accept.
 const smsHref = body => `sms:${PHONE_TEL}?&body=${encodeURIComponent(body)}`;
 // Phones and Macs have a Messages app to hand the text to; other computers get copy/email instead.
@@ -516,8 +427,39 @@ function quoteRef(){
   return state.ref;
 }
 
+/* Everything a cleaner needs for this job, packed into a link (no server: the details ride in the link itself). */
+function jobLink(){
+  const c = state.contact;
+  const {base,label,then,addons,total} = calcTotal();
+  const job = {r:quoteRef(), s:state.service, t:state.service==='residential' ? state.type : '', l:label, p:planLabel(),
+    b:base, a:addons.map(a=>[a.label,a.price]), tot:total, th:then||0,
+    d:c.date, w:c.window, ad:c.address.trim(), e:c.entry, n:c.name.trim(), o:c.notes.trim()};
+  const bytes = new TextEncoder().encode(JSON.stringify(job));
+  let bin = ''; bytes.forEach(x=>bin += String.fromCharCode(x));
+  return SITE.url + 'job.html#' + btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+/* Calendar file for the requested visit (marked as awaiting confirmation). */
+function calendarFile(){
+  const c = state.contact; if(!c.date) return '';
+  const ymd = c.date.replace(/-/g,'');
+  const hours = {morning:['07','11'], midday:['11','15'], afternoon:['15','19']}[c.window];
+  const next = (()=>{ const [y,m,d] = c.date.split('-').map(Number); const n = new Date(y,m-1,d+1);
+    return `${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}`; })();
+  const esc = t => String(t).replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rainns Management//Booking//EN','BEGIN:VEVENT',
+    `UID:${quoteRef()}@rainn.io`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,
+    hours ? `DTSTART:${ymd}T${hours[0]}0000` : `DTSTART;VALUE=DATE:${ymd}`,
+    hours ? `DTEND:${ymd}T${hours[1]}0000` : `DTEND;VALUE=DATE:${next}`,
+    `SUMMARY:${esc('Rainns cleaning (requested — awaiting confirmation)')}`,
+    `LOCATION:${esc(c.address.trim())}`,
+    `DESCRIPTION:${esc('Requested through rainn.io, ref '+quoteRef()+'. Not confirmed until Rainns texts back. Questions: '+PHONE_DISPLAY)}`,
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+
 /* The booking request as a text message — also used for copy and the email fallback. */
-function buildQuoteText(){
+function buildQuoteText(withLink){
   const c = state.contact;
   const {base,label,then,addons,total} = calcTotal();
   const recurring = isOnPlan() && state.type==='standard';
@@ -536,6 +478,8 @@ function buildQuoteText(){
     `Name: ${c.name.trim()}`,
     c.email.trim() ? `Email: ${c.email.trim()}` : null,
     c.notes.trim() ? `Notes: ${c.notes.trim()}` : null,
+    withLink ? '' : null,
+    withLink ? `Job details: ${jobLink()}` : null,
   ];
   return lines.filter(l=>l!==null).join('\n').trim();
 }
@@ -648,6 +592,76 @@ function initQuote(){
   const dateEl = $('#f_date');
   if(dateEl) dateEl.min = todayIso;
 
+  // Open days: Sundays are closed, plus any day listed as full in assets/schedule.json.
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const fromIso = t => { const [y,m,d] = t.split('-').map(Number); return new Date(y, m-1, d); };
+  let bookedDays = new Set();
+  const dayProblem = t => {
+    if(t < todayIso) return 'That day has already passed';
+    if(SITE.closedWeekdays.includes(fromIso(t).getDay())) return 'We clean Monday to Saturday';
+    if(bookedDays.has(t)) return 'That day is fully booked';
+    return '';
+  };
+  const nextOpenDays = (count, after) => {
+    const out = []; const d = fromIso(after || todayIso);
+    for(let i=0; i<90 && out.length<count; i++){ d.setDate(d.getDate()+1); if(!dayProblem(iso(d))) out.push(iso(d)); }
+    return out;
+  };
+  const chips = $('#dayChips');
+  const renderDayChips = () => {
+    if(!chips) return;
+    chips.innerHTML = nextOpenDays(7).map(t=>{
+      const d = fromIso(t);
+      return `<button type="button" class="day-chip${state.contact.date===t?' on':''}" data-day="${t}" aria-pressed="${state.contact.date===t}">`
+        + `<small>${d.toLocaleDateString('en-US',{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-US',{month:'short'})}</small></button>`;
+    }).join('');
+  };
+  if(chips) chips.addEventListener('click', e=>{
+    const b = e.target.closest('.day-chip'); if(!b) return;
+    const pick = state.contact.date===b.dataset.day ? '' : b.dataset.day;   // tap again to clear
+    dateEl.value = pick; state.contact.date = pick; dateEl.classList.remove('invalid'); clearError(); renderDayChips();
+  });
+  if(dateEl) dateEl.addEventListener('change', renderDayChips);
+  renderDayChips();
+  fetch('assets/schedule.json', {cache:'no-store'}).then(r=>r.ok ? r.json() : null).then(j=>{
+    if(!j) return;
+    bookedDays = new Set((j.booked||[]).filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)));
+    renderDayChips();
+    const note = $('#dayNote'); if(note && j.note){ note.textContent = j.note; note.classList.remove('hidden'); }
+  }).catch(()=>{});
+
+  // Returning customer: offer the last booking again (kept on this device only).
+  const LAST_KEY = 'rainns.lastBooking';
+  const readLast = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY)); } catch(e){ return null; } };
+  const saveLast = () => { try {
+    localStorage.setItem(LAST_KEY, JSON.stringify({
+      service:state.service, type:state.type, bedrooms:state.bedrooms, size:state.size, frequency:state.frequency,
+      volume:state.volume, hostPlan:state.hostPlan, emergency:state.emergency, contract:state.contract, contractFreq:state.contractFreq,
+      addons:[...state.addons], airbnbAddons:[...state.airbnbAddons], commAddons:[...state.commAddons], qty:state.qty, commQty:state.commQty,
+      contact:{name:state.contact.name, address:state.contact.address, entry:state.contact.entry, email:state.contact.email, window:state.contact.window},
+      label:calcBase().label, at:Date.now()}));
+  } catch(e){} };
+  const applyLast = L => {
+    const radio = (name,v) => { const r = v && $(`input[name="${name}"][value="${v}"]`); if(r){ r.checked = true; r.dispatchEvent(new Event('change',{bubbles:true})); } };
+    const box = (el,on) => { if(el && el.checked !== !!on){ el.checked = !!on; el.dispatchEvent(new Event('change',{bubbles:true})); } };
+    radio('service', L.service); radio('restype', L.type); radio('bedrooms', L.bedrooms); radio('size', L.size);
+    radio('frequency', L.frequency); radio('contractFreq', L.contractFreq); radio('window', L.contact && L.contact.window);
+    ['volume','hostPlan','emergency','contract'].forEach(k=>box($('#'+k), L[k]));
+    $$('.addon-check').forEach(c=>box(c, (L.addons||[]).includes(c.value)));
+    $$('.abnb-check').forEach(c=>box(c, (L.airbnbAddons||[]).includes(c.value)));
+    $$('.comm-check').forEach(c=>box(c, (L.commAddons||[]).includes(c.value)));
+    $$('.qty').forEach(w=>{ const src = w.dataset.group==='comm' ? L.commQty : L.qty; const i = w.querySelector('input');
+      i.value = (src && src[w.dataset.key]) || 0; i.dispatchEvent(new Event('change',{bubbles:true})); });
+    ['name','address','entry','email'].forEach(k=>{ const el = $('#f_'+k); if(el && L.contact){ el.value = L.contact[k] || ''; el.dispatchEvent(new Event('input',{bubbles:true})); } });
+  };
+  const rebook = $('#rebook'); const last = readLast();
+  if(rebook && last && last.service){
+    $('#rebookText').textContent = `${last.contact && last.contact.name ? 'Welcome back, '+last.contact.name.split(' ')[0]+'. ' : 'Welcome back. '}Book ${last.label ? '“'+last.label+'”' : 'the same clean'} again?`;
+    rebook.classList.remove('hidden');
+    $('#rebookYes').addEventListener('click',()=>{ applyLast(last); rebook.classList.add('hidden'); showPanel(stepTitles.length-1, true); });
+    $('#rebookNo').addEventListener('click',()=>{ try { localStorage.removeItem(LAST_KEY); } catch(e){} rebook.classList.add('hidden'); });
+  }
+
   // Navigation
   $$('.qnext').forEach(b=>b.addEventListener('click',()=>{
     const target = state.step+1;
@@ -681,19 +695,30 @@ function initQuote(){
       return;
     }
     if(c.date){
-      const [y,m,d] = c.date.split('-').map(Number);
-      const problem = c.date < todayIso ? 'That day has already passed — please pick another.'
-        : new Date(y, m-1, d).getDay() === CLOSED_DAY ? 'We clean Monday to Saturday — please pick another day.' : '';
-      if(problem){ dateEl.classList.add('invalid'); showError(problem); dateEl.focus(); return; }
+      const why = dayProblem(c.date);
+      if(why){
+        const open = nextOpenDays(1, c.date > todayIso ? c.date : todayIso)[0];
+        dateEl.classList.add('invalid');
+        showError(`${why} — ${open ? 'the next opening is '+prettyDate(open)+'.' : 'please pick another day.'}`);
+        dateEl.focus(); return;
+      }
     }
 
-    const text = buildQuoteText();
-    const sms = smsHref(text);
-    const mailto = `mailto:${QUOTE_EMAIL}?subject=${encodeURIComponent('Cleaning booking request — '+c.name.trim())}&body=${encodeURIComponent(text)}`;
+    const text = buildQuoteText(false);          // shown on the page
+    const full = buildQuoteText(true);           // sent: adds the job-details link for the cleaner
+    const sms = smsHref(full);
+    const mailto = `mailto:${QUOTE_EMAIL}?subject=${encodeURIComponent('Cleaning booking request — '+c.name.trim())}&body=${encodeURIComponent(full)}`;
+    saveLast();
 
     // Always show the message on the page, so it is never lost if Messages does not open.
     const done = $('#quoteDone');
     $('#quoteText').textContent = text;
+    done.dataset.full = full;
+    const cal = $('#quoteCal'), ics = calendarFile();
+    if(cal){
+      cal.classList.toggle('hidden', !ics);
+      if(ics){ if(cal.dataset.url) URL.revokeObjectURL(cal.dataset.url); cal.dataset.url = cal.href = URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); }
+    }
     $('#quoteSms').href = sms;
     $('#quoteMail').href = mailto;
     if(CAN_TEXT){
@@ -712,7 +737,7 @@ function initQuote(){
   // Copy button on the confirmation box
   const copyBtn = $('#quoteCopy');
   if(copyBtn) copyBtn.addEventListener('click', async ()=>{
-    const text = $('#quoteText').textContent;
+    const text = $('#quoteDone').dataset.full || $('#quoteText').textContent;
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; }
     catch(err){
@@ -730,4 +755,12 @@ document.addEventListener('DOMContentLoaded', initQuote);
 /* Current year in footer */
 document.addEventListener('DOMContentLoaded',()=>{
   const y = document.getElementById('yr'); if(y) y.textContent = new Date().getFullYear();
+});
+
+/* Fill every price marked data-p="path" from PRICING (the deploy step writes the same numbers into the pages). */
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-p]').forEach(el=>{
+    const v = el.dataset.p.split('.').reduce((o,k)=>(o==null ? o : o[k]), PRICING);
+    if(typeof v === 'number') el.textContent = fmt(v);
+  });
 });
