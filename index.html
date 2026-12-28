@@ -66,11 +66,11 @@
   ],
   "areaServed":{"@type":"AdministrativeArea","name":"Northeastern Pennsylvania"},
   "makesOffer":[
-    {"@type":"Offer","name":"Standard House Cleaning","priceCurrency":"USD","price":"185"},
-    {"@type":"Offer","name":"Deep Cleaning","priceCurrency":"USD","price":"315"},
-    {"@type":"Offer","name":"Move-Out Cleaning","priceCurrency":"USD","price":"305"},
-    {"@type":"Offer","name":"Airbnb Turnover","priceCurrency":"USD","price":"135"},
-    {"@type":"Offer","name":"Commercial Cleaning","priceCurrency":"USD","price":"225"}
+    {"@type":"Offer","name":"Standard House Cleaning","priceCurrency":"USD","price":"{{p:standard.studio.0}}"},
+    {"@type":"Offer","name":"Deep Cleaning","priceCurrency":"USD","price":"{{p:deep.studio.0}}"},
+    {"@type":"Offer","name":"Move-Out Cleaning","priceCurrency":"USD","price":"{{p:move.studio.0}}"},
+    {"@type":"Offer","name":"Airbnb Turnover","priceCurrency":"USD","price":"{{p:airbnb.studio.0}}"},
+    {"@type":"Offer","name":"Commercial Cleaning","priceCurrency":"USD","price":"{{p:commercial.sqft1000.0}}"}
   ]
 }
 </script>
@@ -100,7 +100,7 @@
   "@type":"FAQPage",
   "mainEntity":[
     {"@type":"Question","name":"How much does professional cleaning cost?",
-     "acceptedAnswer":{"@type":"Answer","text":"Standard whole-home cleaning starts at $185 for a studio. Recurring biweekly plans drop to $149 for the same home. Airbnb turnovers start at $135 (single) or $115 on a Host Plan. Commercial spaces under 1,000 sq ft start at $225 one-time or $159 on a 2–5× weekly contract."}},
+     "acceptedAnswer":{"@type":"Answer","text":"Standard whole-home cleaning starts at ${{p:standard.studio.0}} for a studio. Recurring biweekly plans drop to ${{p:standard.studio.1}} for the same home. Airbnb turnovers start at ${{p:airbnb.studio.0}} (single) or ${{p:airbnb.studio.1}} on a Host Plan. Commercial spaces under 1,000 sq ft start at ${{p:commercial.sqft1000.0}} one-time or ${{p:commercial.sqft1000.2}} on a 2–5× weekly contract."}},
     {"@type":"Question","name":"Do you offer a satisfaction guarantee?",
      "acceptedAnswer":{"@type":"Answer","text":"Yes. Report any missed area within 24 hours and we re-clean it free. Miss twice and that portion is refunded."}},
     {"@type":"Question","name":"Are your cleaners background-checked?",
@@ -603,7 +603,7 @@
                   <div class="qty" data-key="fans"><button type="button" class="q-minus" aria-label="Fewer fans">−</button><input type="number" min="0" max="99" value="0" aria-label="Number of fans"><button type="button" class="q-plus" aria-label="More fans">+</button></div>
                 </div>
                 <div class="check" style="cursor:default">
-                  <span class="c-label">Blinds<br><small style="color:var(--muted);font-weight:400">$12–$15 per set</small></span>
+                  <span class="c-label">Blinds<br><small style="color:var(--muted);font-weight:400"><span data-p="qtyAddons.blinds.plan">$12</span>–<span data-p="qtyAddons.blinds.std">$15</span> per set</small></span>
                   <div class="qty" data-key="blinds"><button type="button" class="q-minus" aria-label="Fewer sets of blinds">−</button><input type="number" min="0" max="99" value="0" aria-label="Sets of blinds"><button type="button" class="q-plus" aria-label="More sets of blinds">+</button></div>
                 </div>
               </div>
@@ -630,7 +630,7 @@
                   <div class="qty" data-key="windows" data-group="comm"><button type="button" class="q-minus" aria-label="Fewer windows">−</button><input type="number" min="0" max="999" value="0" aria-label="Windows"><button type="button" class="q-plus" aria-label="More windows">+</button></div>
                 </div>
                 <div class="check" style="cursor:default">
-                  <span class="c-label">Restroom deep sanitization<br><small style="color:var(--muted);font-weight:400">$95 per restroom</small></span>
+                  <span class="c-label">Restroom deep sanitization<br><small style="color:var(--muted);font-weight:400"><span data-p="commAddons.restroom.price">$95</span> per restroom</small></span>
                   <div class="qty" data-key="restroom" data-group="comm"><button type="button" class="q-minus" aria-label="Fewer restrooms">−</button><input type="number" min="0" max="99" value="0" aria-label="Restrooms"><button type="button" class="q-plus" aria-label="More restrooms">+</button></div>
                 </div>
               </div>
@@ -944,6 +944,7 @@
     <div class="foot-bottom">
       <span>© <span id="yr">2026</span> Rainns Management. All rights reserved.</span>
       <span>Reliable · Trustworthy · Dedicated to You 💗</span>
+      <a class="foot-admin" href="/admin.html">Owner login</a>
     </div>
   </div>
 </footer>

@@ -57,9 +57,25 @@ number, save, done: the calculator, the pricing page, the home page and the book
 follow. (The publish step runs `node tools/sync-prices.mjs`, which writes the numbers into
 the pages; `node tools/sync-prices.mjs --check` tells you if anything is out of step.)
 
-The only prices not covered are the ones inside the hidden search-engine data at the top of
-`index.html` and `services.html` (studio "from" prices). If you change a studio price, search
-those two files for the old number.
+Prices that sit where a tag cannot go (the search-engine data and page descriptions) are written
+as `{{p:path}}` and filled in on the published copy by the same tool.
+
+### Changing prices without touching code — the owner page
+
+`/admin.html` ("Owner login" in the footer) is a sign-in page where the owner changes any price
+and marks days as full, then presses Publish. The site updates about a minute later.
+
+How it works with no server: publishing writes `assets/data.js` and `assets/schedule.json`
+straight to this repository through GitHub, which redeploys the site. That needs a GitHub access
+key, entered **once per device**:
+
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.
+2. Repository access: only `SolarMason/rainn`. Permission: **Contents — Read and write**. Nothing else.
+3. Open `/admin.html`, paste the key, and choose the password.
+
+The key is encrypted with that password and kept only in that browser. Neither the key nor the
+password is ever stored in this repository — a password written into a public static site would
+be readable by anyone, so it is deliberately not here.
 
 Business details — phone, email, the Google review link, closed weekdays — are in the `SITE`
 list at the top of the same file.
