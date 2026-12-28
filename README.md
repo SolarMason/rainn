@@ -57,8 +57,9 @@ number, save, done: the calculator, the pricing page, the home page and the book
 follow. (The publish step runs `node tools/sync-prices.mjs`, which writes the numbers into
 the pages; `node tools/sync-prices.mjs --check` tells you if anything is out of step.)
 
-A few prices are still written out in sentences (the FAQ answers and the plan cards on the
-home page). If you change a studio or "from" price, search the pages for the old number.
+The only prices not covered are the ones inside the hidden search-engine data at the top of
+`index.html` and `services.html` (studio "from" prices). If you change a studio price, search
+those two files for the old number.
 
 Business details — phone, email, the Google review link, closed weekdays — are in the `SITE`
 list at the top of the same file.

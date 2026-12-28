@@ -34,6 +34,9 @@ jobs:
       # Prices live in assets/data.js; write them into the pages before publishing.
       - name: Sync prices into pages
         run: node tools/sync-prices.mjs
+      # Version the script/style links so browsers never mix old scripts with new pages.
+      - name: Stamp asset links
+        run: node tools/stamp-assets.mjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
