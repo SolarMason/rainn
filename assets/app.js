@@ -11,17 +11,25 @@
   const nav = document.getElementById('mobileNav');
   if(!btn || !nav) return;
 
+  // Dimmed backdrop behind the sheet; tapping it closes the menu.
+  const backdrop = document.createElement('div');
+  backdrop.className = 'sheet-backdrop';
+  nav.parentNode.insertBefore(backdrop, nav);
+
   let scrollY = 0;
   const openMenu = () => {
     scrollY = window.scrollY;
     nav.classList.add('open');
+    backdrop.classList.add('open');
     nav.setAttribute('aria-hidden','false');
     btn.setAttribute('aria-expanded','true');
     document.body.classList.add('menu-open');
     document.body.style.top = -scrollY + 'px';
   };
   const closeMenu = () => {
+    if (!nav.classList.contains('open')) return;
     nav.classList.remove('open');
+    backdrop.classList.remove('open');
     nav.setAttribute('aria-hidden','true');
     btn.setAttribute('aria-expanded','false');
     document.body.classList.remove('menu-open');
@@ -31,6 +39,7 @@
   const toggleMenu = () => nav.classList.contains('open') ? closeMenu() : openMenu();
 
   btn.addEventListener('click', e => { e.preventDefault(); toggleMenu(); });
+  backdrop.addEventListener('click', closeMenu);
 
   // Close on link tap
   nav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
@@ -99,6 +108,28 @@
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
   document.addEventListener('click', e => { if (!e.target.closest('.nav-item.has-mega')) closeAll(); });
+})();
+
+/* ---------- Bottom tab bar on phones (Quote · Prices · Text · Call) ---------- */
+(function(){
+  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const home = page === '' || page === 'index.html';
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const tabs = [
+    {href: home ? '#quote' : 'index.html#quote', label:'Quote', on:home,
+     d:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h2M13 12h2M9 16h2M13 16h2"/>'},
+    {href:'pricing.html', label:'Prices', on:page==='pricing.html',
+     d:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'},
+    {href:`sms:+15704684396?&body=${encodeURIComponent("Hi Rainns Management — I'd like a cleaning quote.")}`, label:'Text',
+     d:'<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.7-4.6A8.2 8.2 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/>'},
+    {href:'tel:+15704684396', label:'Call',
+     d:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'},
+  ];
+  const bar = document.createElement('nav');
+  bar.className = 'tabbar';
+  bar.setAttribute('aria-label','Quick actions');
+  bar.innerHTML = tabs.map(t=>`<a href="${t.href}"${t.on?' class="on" aria-current="page"':''}>${ico(t.d)}<span>${t.label}</span></a>`).join('');
+  document.body.appendChild(bar);
 })();
 
 /* ============================================================
@@ -214,16 +245,23 @@ const state = {
   hostPlan:false,  // airbnb host plan pricing
   contract:false,  // commercial contract vs one-time
   contractFreq:'weekly', // weekly | multi
-  contact:{name:'',email:'',phone:'',address:'',date:'',notes:''},
+  contact:{name:'',email:'',address:'',date:'',window:'any',entry:'',notes:''},
 };
 
 const PHONE_DISPLAY = '570.468.4396';
 const PHONE_TEL = '+15704684396';
 const QUOTE_EMAIL = 'aresivan15@icloud.com';
 const EMERGENCY_RATE = 0.25;
+// Arrival windows inside working hours (Mon–Sat, 7am–7pm)
+const WINDOWS = {any:'Any time 7am–7pm', morning:'Morning 7–11am', midday:'Midday 11am–3pm', afternoon:'Afternoon 3–7pm'};
+const CLOSED_DAY = 0; // Sunday
+// "sms:number?&body=" is the form both iPhone and Android accept.
+const smsHref = body => `sms:${PHONE_TEL}?&body=${encodeURIComponent(body)}`;
+// Phones and Macs have a Messages app to hand the text to; other computers get copy/email instead.
+const CAN_TEXT = /iPhone|iPad|iPod|Android|Mobile|Macintosh/i.test(navigator.userAgent);
 
 /* ---- Panel definitions ---- */
-const stepTitles = ['Service','Property','Frequency','Add-ons','Contact'];
+const stepTitles = ['Service','Property','Frequency','Add-ons','Book by text'];
 
 /* ---- Helpers ---- */
 const $ = (s,c=document)=>c.querySelector(s);
@@ -231,15 +269,10 @@ const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
 
 function renderSteps(){
   const wrap = $('#qsteps'); if(!wrap) return;
-  wrap.innerHTML = stepTitles.map((t,i)=>{
-    let cls = 'qstep';
-    if(i===state.step) cls+=' active';
-    else if(i<state.step) cls+=' done';
-    return `<div class="${cls}"${i===state.step?' aria-current="step"':''}>${i+1}. ${t}</div>`;
-  }).join('');
-  // Keep the current step visible when the row of steps scrolls sideways on phones.
-  const cur = $('.qstep.active', wrap);
-  if(cur) wrap.scrollLeft = Math.max(0, cur.offsetLeft - wrap.offsetLeft - 16);
+  const n = state.step + 1, of = stepTitles.length;
+  wrap.setAttribute('role','group');
+  wrap.innerHTML = `<div class="qprog-top"><span>Step ${n} of ${of}</span><b>${stepTitles[state.step]}</b></div>`
+    + `<div class="qbar" role="progressbar" aria-valuemin="1" aria-valuemax="${of}" aria-valuenow="${n}"><i style="width:${Math.round(n/of*100)}%"></i></div>`;
 }
 
 /* Inline validation message inside the current step (no browser pop-ups). */
@@ -468,28 +501,43 @@ function updateSummary(){
   }
 }
 
-/* Plain-text version of the quote, used for the email and the copy button. */
+/* Local YYYY-MM-DD → "Tue, Jan 5" (parsed as a local date, never UTC). */
+function prettyDate(iso){
+  const [y,m,d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+
+/* Short reference so a text thread can be matched to a request. */
+function quoteRef(){
+  if(!state.ref){
+    const d = new Date();
+    state.ref = 'R' + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '-' + Math.random().toString(36).slice(2,5).toUpperCase();
+  }
+  return state.ref;
+}
+
+/* The booking request as a text message — also used for copy and the email fallback. */
 function buildQuoteText(){
   const c = state.contact;
   const {base,label,then,addons,total} = calcTotal();
-  const svcName = {residential:'Home cleaning', airbnb:'Airbnb turnover', commercial:'Business cleaning'}[state.service] || state.service;
-  return [
-    'Hi Rainns Management — I would like to request the following service:',
-    '',
-    `Service: ${svcName}${label?' ('+label+')':''}`,
+  const recurring = isOnPlan() && state.type==='standard';
+  const lines = [
+    `RAINNS BOOKING REQUEST · ${quoteRef()}`,
+    label,
     `Plan: ${planLabel()}`,
-    base===null ? 'Base: Requires a walkthrough / custom quote.' : `Base price: ${fmt(base)}`,
-    ...addons.map(a=>`  + ${a.label} — ${fmt(a.price)}`),
-    total ? `Estimated total: ${fmt(total)}${then?' (first visit)':''}` : '',
-    then ? `Following visits: ${fmt(then)} each` : '',
+    base===null ? 'Price: needs a free walkthrough' : `Base: ${fmt(base)}`,
+    ...addons.map(a=>`+ ${a.label}: ${fmt(a.price)}`),
+    total ? `Est. total: ${fmt(total)}${recurring?' per visit':''}${then?' first visit':''}` : '',
+    then ? `Then ${fmt(then)} per visit` : '',
     '',
-    `Name: ${c.name}`,
-    `Phone: ${c.phone}`,
-    `Email: ${c.email}`,
-    c.address ? `Address: ${c.address}` : '',
-    c.date ? `Preferred date: ${c.date}` : '',
-    c.notes ? `Notes: ${c.notes}` : '',
-  ].filter((l,i,arr)=> l!=='' || (i>0 && arr[i-1]!=='')).join('\n').trim();
+    `When: ${c.date ? prettyDate(c.date) : 'Flexible'} · ${WINDOWS[c.window] || WINDOWS.any}`,
+    `Where: ${c.address.trim()}`,
+    c.entry ? `Entry: ${c.entry}` : '',
+    `Name: ${c.name.trim()}`,
+    c.email.trim() ? `Email: ${c.email.trim()}` : '',
+    c.notes.trim() ? `Notes: ${c.notes.trim()}` : '',
+  ];
+  return lines.filter((l,i,arr)=> l!=='' || (i>0 && arr[i-1]!=='')).join('\n').trim();
 }
 
 /* ============================================================
@@ -586,18 +634,19 @@ function initQuote(){
     set(input.value);
   });
 
-  // Contact fields
-  ['name','email','phone','address','date','notes'].forEach(k=>{
+  // Booking details
+  ['name','email','address','date','entry','notes'].forEach(k=>{
     const el = $('#f_'+k); if(!el) return;
     state.contact[k] = el.value;
-    el.addEventListener('input',()=>{ state.contact[k]=el.value; el.classList.remove('invalid'); });
+    const upd = ()=>{ state.contact[k]=el.value; el.classList.remove('invalid'); };
+    el.addEventListener('input',upd); el.addEventListener('change',upd);
   });
+  state.contact.window = checked('window') || 'any';
+  $$('input[name="window"]').forEach(r=>r.addEventListener('change',()=>{ state.contact.window=r.value; }));
   // No past dates
+  const todayIso = (()=>{ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
   const dateEl = $('#f_date');
-  if(dateEl){
-    const d = new Date();
-    dateEl.min = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
+  if(dateEl) dateEl.min = todayIso;
 
   // Navigation
   $$('.qnext').forEach(b=>b.addEventListener('click',()=>{
@@ -623,26 +672,41 @@ function initQuote(){
     const c = state.contact;
     const bad = [];
     if(!c.name.trim()) bad.push(['name','your name']);
-    if(c.phone.replace(/\D/g,'').length < 10) bad.push(['phone','a 10-digit phone number']);
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) bad.push(['email','a valid email address']);
+    if(!c.address.trim()) bad.push(['address','the address or town']);
+    if(c.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) bad.push(['email','a valid email (or leave it blank)']);
     if(bad.length){
       bad.forEach(([k])=>$('#f_'+k).classList.add('invalid'));
-      showError('Please add ' + bad.map(b=>b[1]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' so we can send your quote.');
+      showError('Please add ' + bad.map(b=>b[1]).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.');
       $('#f_'+bad[0][0]).focus();
       return;
     }
-    const text = buildQuoteText();
-    const mailto = `mailto:${QUOTE_EMAIL}?subject=${encodeURIComponent('Cleaning quote request — '+c.name.trim())}&body=${encodeURIComponent(text)}`;
-
-    // Show the quote on the page too, so it is never lost if no email app opens.
-    const done = $('#quoteDone');
-    if(done){
-      $('#quoteText').textContent = text;
-      $('#quoteMail').href = mailto;
-      done.classList.remove('hidden');
-      done.scrollIntoView({behavior:'smooth',block:'center'});
+    if(c.date){
+      const [y,m,d] = c.date.split('-').map(Number);
+      const problem = c.date < todayIso ? 'That day has already passed — please pick another.'
+        : new Date(y, m-1, d).getDay() === CLOSED_DAY ? 'We clean Monday to Saturday — please pick another day.' : '';
+      if(problem){ dateEl.classList.add('invalid'); showError(problem); dateEl.focus(); return; }
     }
-    window.location.href = mailto;
+
+    const text = buildQuoteText();
+    const sms = smsHref(text);
+    const mailto = `mailto:${QUOTE_EMAIL}?subject=${encodeURIComponent('Cleaning booking request — '+c.name.trim())}&body=${encodeURIComponent(text)}`;
+
+    // Always show the message on the page, so it is never lost if Messages does not open.
+    const done = $('#quoteDone');
+    $('#quoteText').textContent = text;
+    $('#quoteSms').href = sms;
+    $('#quoteMail').href = mailto;
+    if(CAN_TEXT){
+      $('#quoteDoneTitle').textContent = 'Press send in Messages';
+      $('#quoteDoneMsg').textContent = "Your message is ready to send. We'll text back to confirm your day and arrival window.";
+    } else {
+      $('#quoteDoneTitle').textContent = `Text this to ${PHONE_DISPLAY}`;
+      $('#quoteDoneMsg').textContent = "Copy the message and text it to us from your phone, or email it instead. We'll reply to confirm your day.";
+      $('#quoteSms').classList.add('hidden');
+    }
+    done.classList.remove('hidden');
+    done.scrollIntoView({behavior:'smooth',block:'center'});
+    if(CAN_TEXT) window.location.href = sms;
   });
 
   // Copy button on the confirmation box
@@ -657,7 +721,7 @@ function initQuote(){
       try { ok = document.execCommand('copy'); } catch(e2){ ok = false; }
     }
     copyBtn.textContent = ok ? 'Copied ✓' : 'Select the text above and copy';
-    setTimeout(()=>{ copyBtn.textContent = 'Copy quote'; }, 2500);
+    setTimeout(()=>{ copyBtn.textContent = 'Copy'; }, 2500);
   });
 }
 

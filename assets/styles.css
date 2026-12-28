@@ -648,3 +648,206 @@ table.price .head-lav th{background:linear-gradient(135deg,#8a70b8,var(--cta-2))
   body{background:#fff;color:#000}
   .glass-card,.svc,.plan,.term,.panel,.quote,.summary{background:#fff;border:1px solid #ddd;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* ============================================================
+   iOS LAYER — system type, grouped lists, switches, segmented
+   controls, bottom tab bar, sheet menu. Loaded last on purpose.
+   ============================================================ */
+:root{
+  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+  --hair:rgba(60,60,67,.18);
+  --label-2:rgba(60,60,67,.74);
+  --fill:rgba(118,118,128,.12);
+  --fill-2:rgba(118,118,128,.2);
+  --card:rgba(255,255,255,.86);
+  --tint:var(--cta-2);
+  --radius:20px;--radius-sm:14px;--radius-lg:26px;
+  --spring:cubic-bezier(.32,.72,0,1);
+  --tabbar-h:58px;
+}
+*{-webkit-tap-highlight-color:transparent}
+a,button,label,summary{touch-action:manipulation}
+
+/* Type: SF everywhere, tight large titles */
+h1,h2,h3,h4{font-family:var(--sf);font-weight:700;letter-spacing:-.022em}
+h1{font-size:clamp(2.35rem,8.4vw,4rem);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(1.7rem,4.6vw,2.5rem);letter-spacing:-.03em;line-height:1.1}
+h3{font-size:1.2rem;letter-spacing:-.015em}
+.lead{font-size:clamp(1.06rem,2.4vw,1.25rem);line-height:1.45;color:var(--label-2)}
+.eyebrow{font-size:.8rem;letter-spacing:.06em;font-weight:600;color:var(--blush-text)}
+.price-row .price,.svc .from b,table.price .p,.check .c-price,.summary h3,.summary .line .v,.total .val,.cl-card h3,.plan .tier{
+  font-family:var(--sf);font-variant-numeric:tabular-nums}
+.price-row .price{font-size:1.1rem;font-weight:700}
+.total .val{font-weight:800;letter-spacing:-.03em}
+.summary h3,.cl-card h3{font-weight:700;font-size:1.2rem}
+.plan .tier{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
+table.price .p{font-size:.98rem;font-weight:700}
+.check .c-price{font-size:.92rem;font-weight:600}
+
+/* Surfaces: solid white cards, hairlines, soft shadow */
+.svc,.feature,.panel,.plan,.term,.cl-card,.table-wrap,.glass-card,.quote,.summary{
+  background:var(--card);border:.5px solid var(--hair);
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px rgba(40,30,50,.06)}
+.quote{padding:20px}
+@media (min-width:768px){.quote{padding:32px}}
+.summary{background:#fff}
+.site-header{background:rgba(250,247,242,.78);border-bottom:.5px solid var(--hair)}
+
+/* Buttons: 50pt filled, gray-fill secondary, plain tertiary */
+.btn{min-height:50px;border-radius:14px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;padding:12px 22px}
+.btn:hover{transform:none}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn-lg{min-height:54px;padding:14px 26px;font-size:1.0625rem;border-radius:16px}
+.btn-sm{min-height:36px;padding:7px 16px;font-size:.92rem;border-radius:999px}
+.btn-primary{box-shadow:0 6px 18px rgba(125,96,171,.28)}
+.btn-glass{background:var(--fill);border-color:transparent;color:var(--tint);backdrop-filter:none;-webkit-backdrop-filter:none}
+.btn-glass:hover{background:var(--fill-2)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--tint)}
+.hamburger,.mobile-nav .m-close{background:var(--fill);border:0;border-radius:50%;width:40px;height:40px;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Quote: progress bar instead of step pills */
+.qsteps{display:block;overflow:visible;margin-bottom:22px;padding:0}
+.qprog-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:.85rem;color:var(--label-2);font-weight:600}
+.qprog-top b{color:var(--ink);font-weight:700}
+.qbar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+.qbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cta-1),var(--cta-2));transition:width .45s var(--spring)}
+.qpanel h3{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+.qpanel .hint{font-size:.95rem;color:var(--label-2);margin-bottom:18px}
+.q-sub{display:block;font-size:.8rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--label-2);margin:20px 4px 8px}
+
+/* Choice tiles */
+.opt{border:.5px solid var(--hair);border-radius:16px;background:#fff;min-height:76px;padding:14px 10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.opt:hover{border-color:var(--hair);background:#fff}
+.opt:active{transform:scale(.97)}
+.opt .opt-label{font-size:.95rem}
+.opt .opt-sub{font-size:.75rem;color:var(--label-2)}
+.opt:has(input:checked),.opt.checked{background:#fff;border-color:var(--tint);box-shadow:0 0 0 1.5px var(--tint),0 6px 18px rgba(125,96,171,.18)}
+.opt:has(input:checked)::after{
+  content:"";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;
+  background:var(--tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.opt input:checked ~ .opt-label{color:var(--ink)}
+
+/* Grouped inset lists (Settings-style rows) */
+.check-list{display:block;background:#fff;border:.5px solid var(--hair);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.check-list .check,.check.solo{border:0;border-radius:0;background:transparent;min-height:56px;padding:12px 16px;position:relative}
+.check-list .check + .check{border-top:.5px solid var(--hair)}
+.check.solo{background:#fff;border:.5px solid var(--hair);border-radius:16px}
+.check:hover{background:transparent;border-color:var(--hair)}
+.check-list .check:active{background:var(--fill)}
+.check:has(input:checked){background:rgba(125,96,171,.06);border-color:var(--hair)}
+.check .c-label{font-size:1rem;font-weight:500;letter-spacing:-.01em}
+.check .c-label small{font-size:.8rem;line-height:1.3;display:inline-block;margin-top:2px}
+.check input[type=checkbox]{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(60,60,67,.3)}
+.check input:checked{background:var(--tint)}
+.check input:checked::after{left:50%;top:46%;width:6px;height:11px}
+
+/* iOS switch */
+.check input.ios-switch{order:3;width:51px;height:31px;border-radius:999px;border:0;background:rgba(120,120,128,.24);transition:background .25s var(--ease)}
+.check input.ios-switch::after{
+  content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;border:0;
+  box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transform:none;transition:transform .25s var(--spring)}
+.check input.ios-switch:checked{background:#34c759}
+.check input.ios-switch:checked::after{left:2px;top:2px;width:27px;height:27px;transform:translateX(20px)}
+.check:has(input.ios-switch:checked){background:transparent}
+
+/* Stepper */
+.qty{background:var(--fill);border:0;border-radius:10px;padding:2px;gap:0}
+.qty button{background:transparent;border:0;width:40px;height:34px;font-size:1.3rem;font-weight:400}
+.qty button:hover{background:transparent}
+.qty button:active{background:var(--fill-2)}
+.qty input{width:38px;font-size:1rem;font-variant-numeric:tabular-nums}
+
+/* Segmented control */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:10px;padding:2px;gap:0}
+.seg label{position:relative;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:8px 4px;border-radius:8px;font-size:.84rem;font-weight:600;line-height:1.2;transition:background .2s var(--ease)}
+.seg span small{display:block;font-weight:500;font-size:.68rem;color:var(--label-2)}
+.seg input:checked + span{background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.06)}
+.seg input:focus-visible + span{outline:2px solid var(--tint);outline-offset:1px}
+
+/* Fields — 17px text stops iPhone zooming in on focus */
+.field label{font-size:.8rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--label-2);margin:0 4px 6px}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field input[type=date],.field select,.field textarea{
+  font-size:1.0625rem;min-height:50px;border-radius:12px;border:.5px solid var(--hair);padding:12px 14px;-webkit-appearance:none;appearance:none}
+.field select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center/12px no-repeat;padding-right:36px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--tint);box-shadow:0 0 0 3px rgba(125,96,171,.18)}
+.qnav{margin-top:24px;flex-wrap:nowrap}
+.qnav .btn-primary{flex:1}
+.qnav .btn-ghost{padding-left:8px;padding-right:14px}
+.fine{font-size:.82rem;color:var(--label-2);text-align:center;margin:12px 0 0}
+.summary .frequency-badge{background:var(--fill);color:var(--ink-2);letter-spacing:.02em;text-transform:none;font-size:.78rem;padding:5px 10px}
+.total{border-top:.5px solid var(--hair)}
+.total .lbl{font-size:.8rem;letter-spacing:.04em}
+
+/* Tables: quiet headers */
+table.price th,table.price .head-lav th,table.price .head-blush th{background:none;color:var(--label-2);border-bottom:.5px solid var(--hair);letter-spacing:.04em}
+table.price th,table.price td{border-bottom:.5px solid var(--hair)}
+
+/* FAQ as one grouped list */
+.faq{background:#fff;border:.5px solid var(--hair);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.faq details{background:transparent;border:0;border-radius:0;margin:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.faq details + details{border-top:.5px solid var(--hair)}
+.faq summary{font-size:1rem;min-height:54px;padding:14px 16px;gap:12px}
+.faq summary::after,.mobile-nav summary::after{
+  content:"";width:8px;height:8px;flex-shrink:0;border-right:2px solid rgba(60,60,67,.35);border-bottom:2px solid rgba(60,60,67,.35);
+  transform:rotate(45deg);transition:transform .25s var(--spring);margin-right:4px}
+.faq details[open] summary::after,.mobile-nav details[open] summary::after{content:"";transform:rotate(-135deg)}
+.faq details > p{padding:0 16px 16px}
+
+/* Service-area chips */
+.area-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 auto 18px;max-width:720px}
+.area-chips span{padding:8px 14px;border-radius:999px;background:#fff;border:.5px solid var(--hair);font-size:.92rem;font-weight:600}
+
+/* Bottom tab bar (phones and tablets) */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:150;display:grid;grid-template-columns:repeat(4,1fr);
+  background:rgba(250,247,242,.84);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--hair);padding:6px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;
+  font-size:.66rem;font-weight:600;color:rgba(60,60,67,.62);text-decoration:none}
+.tabbar a svg{width:25px;height:25px}
+.tabbar a.on{color:var(--tint)}
+.tabbar a:active{opacity:.6}
+@media (min-width:960px){.tabbar{display:none}}
+@media (max-width:959px){
+  body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
+  .site-footer{margin-top:40px}
+
+  /* Menu as a bottom sheet */
+  .mobile-nav{
+    top:auto;bottom:0;max-height:88vh;max-height:88dvh;z-index:210;border-radius:22px 22px 0 0;background:#f4f1ec;
+    backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -12px 44px rgba(0,0,0,.2);
+    padding-top:8px;padding-bottom:calc(24px + env(safe-area-inset-bottom));
+    opacity:1;transform:translateY(105%);transition:transform .38s var(--spring),visibility 0s linear .38s}
+  .mobile-nav.open{transform:translateY(0);transition:transform .38s var(--spring),visibility 0s linear 0s}
+  .mobile-nav::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 2px}
+  .mobile-nav .m-topbar{margin:0 0 8px}
+  .mobile-nav details{background:#fff;border:.5px solid var(--hair);box-shadow:none}
+  .mobile-nav .m-links a{border-bottom:.5px solid var(--hair);border-radius:0;padding:14px 6px}
+  .sheet-backdrop{position:fixed;inset:0;z-index:205;background:rgba(0,0,0,.34);opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+  .sheet-backdrop.open{opacity:1;pointer-events:auto}
+  .hero-actions .btn{flex:1 1 100%}
+  .cta-band{padding:26px 18px}
+  .cta-band .cta-row .btn{flex:1 1 100%}
+}
+@media (min-width:960px){.sheet-backdrop{display:none}}
+
+/* Booking confirmation */
+.quote-done{background:#fff;border:.5px solid var(--hair);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.quote-done h4{font-size:1.1rem;letter-spacing:-.015em;color:var(--ink)}
+.quote-done pre{background:#e9e9eb;border:0;border-radius:18px 18px 18px 6px;padding:12px 14px;font-size:.9rem;line-height:1.4}
+.quote-done .done-actions .btn{flex:1 1 auto}
+.qerror{border:0;border-radius:12px;background:rgba(255,59,48,.1);color:#b3261e;font-weight:600}
+.field input.invalid{border-color:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.15)}
+
+/* Switch rows: label + saving on the left, switch on the right */
+.check:has(input.ios-switch){display:grid;grid-template-columns:1fr auto;column-gap:14px;row-gap:2px;align-items:center}
+.check:has(input.ios-switch) .c-label{grid-column:1;grid-row:1}
+.check:has(input.ios-switch) .c-price{grid-column:1;grid-row:2;font-size:.82rem}
+.check input.ios-switch{grid-column:2;grid-row:1 / span 2}
+.field .seg label{text-transform:none;letter-spacing:0;margin:0;color:var(--ink);font-size:inherit}
+.quote-done pre{max-height:340px}
+
+.qnav > span:empty{display:none}
+.qty input{border:0;border-radius:0;width:38px;height:auto}
