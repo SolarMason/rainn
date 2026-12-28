@@ -2,9 +2,12 @@
    RAINNS MANAGEMENT — Owner page: change prices, mark days full
    No server. Saving writes assets/data.js and assets/schedule.json
    straight to this website's GitHub repository, which republishes
-   the site. What makes that possible is an access key, which is
-   locked with the owner's password and kept on her own device —
-   neither the key nor the password is ever stored on the website.
+   the site. GitHub only accepts that with an access key, so the key
+   is entered ONCE (by whoever manages the GitHub account), locked
+   with the owner's password, and stored on the website in that
+   locked form (assets/owner-key.json). From then on the owner signs
+   in on any device with the password alone. The password itself is
+   never stored anywhere.
    ============================================================ */
 (function(){
   const REPO = 'SolarMason/rainn';
@@ -12,6 +15,7 @@
   const API = 'https://api.github.com';
   const STORE = 'rainns.owner.v1';
   const FILES = {data:'assets/data.js', schedule:'assets/schedule.json'};
+  const KEYFILE = 'assets/owner-key.json';
 
   const $ = (s,c=document)=>c.querySelector(s);
   const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
@@ -41,7 +45,13 @@
     const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(saved.i)}, await keyFrom(password, unb64(saved.s)), unb64(saved.c));
     return text(plain);   // throws if the password is wrong
   }
-  const readSaved = () => { try { const v = JSON.parse(localStorage.getItem(STORE)); return v && v.c ? v : null; } catch(e){ return null; } };
+  const localSaved = () => { try { const v = JSON.parse(localStorage.getItem(STORE)); return v && v.c ? v : null; } catch(e){ return null; } };
+  // The locked key published with the website wins over an older copy left on this device.
+  let sealed = null;
+  async function findSealed(){
+    try { const r = await fetch(KEYFILE + '?t=' + Date.now(), {cache:'no-store'}); if(r.ok){ const v = await r.json(); if(v && v.c) return v; } } catch(e){}
+    return localSaved();
+  }
 
   /* ---------- GitHub ---------- */
   let token = '';
@@ -54,7 +64,7 @@
     return res.json();
   }
   const explain = e => !navigator.onLine ? 'You appear to be offline. Check your connection and try again.'
-    : e.status === 401 ? 'The access key was not accepted — it may have expired. Set up this device again with a new key.'
+    : e.status === 401 ? 'The access key was not accepted — it may have expired. Set up sign-in again with a new key.'
     : e.status === 403 || e.status === 404 ? 'This access key is not allowed to change the website. It needs “Contents: Read and write” on ' + REPO + '.'
     : e.status === 409 || e.status === 422 ? 'The prices were changed somewhere else while you were editing. Reload this page and make your changes again.'
     : 'Something went wrong talking to GitHub (' + (e.status || e.message) + '). Nothing was changed — please try again.';
@@ -80,7 +90,7 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = e.target.querySelector('button'); const err = $('#loginErr'); fail(err, '');
-    const saved = readSaved(); if(!saved){ go('setup'); return; }
+    const saved = sealed; if(!saved){ go('setup'); return; }
     btn.disabled = true; btn.textContent = 'Checking…';
     try {
       await new Promise(r => setTimeout(r, Math.min(tries, 5) * 800));   // slow down repeated guesses
@@ -95,9 +105,8 @@
   let resetArmed = false;
   $('#resetBtn').addEventListener('click', () => {
     const b = $('#resetBtn');
-    if(!resetArmed){ resetArmed = true; b.textContent = 'Tap again to remove the saved key from this device and set up again'; setTimeout(()=>{ resetArmed = false; b.textContent = 'Forgot the password, or setting up again?'; }, 5000); return; }
-    try { localStorage.removeItem(STORE); } catch(e){}
-    token = ''; go('setup');
+    if(!resetArmed){ resetArmed = true; b.textContent = 'Tap again to set up again (needs the website access key)'; setTimeout(()=>{ resetArmed = false; b.textContent = 'Forgot the password, or setting up again?'; }, 5000); return; }
+    resetArmed = false; b.textContent = 'Forgot the password, or setting up again?'; token = ''; go('setup');
   });
 
   /* ---------- First-time set-up ---------- */
@@ -113,14 +122,20 @@
       token = key;
       const repo = await gh(`/repos/${REPO}`);
       if(!(repo.permissions && repo.permissions.push)){ const x = new Error('no push'); x.status = 403; throw x; }
-      localStorage.setItem(STORE, JSON.stringify(await seal(key, p1)));
+      const box = await seal(key, p1);
+      // Publish the locked key with the website, so every device can sign in with the password alone.
+      btn.textContent = 'Saving…';
+      let sha; try { sha = (await gh(`/repos/${REPO}/contents/${KEYFILE}?ref=${BRANCH}`)).sha; } catch(ex){ if(ex.status !== 404) throw ex; }
+      await putFile(KEYFILE, JSON.stringify(box) + '\n', sha, 'Set up owner sign-in');
+      sealed = box;
+      try { localStorage.setItem(STORE, JSON.stringify(box)); } catch(ex){}
       e.target.reset();
       await openEditor();
     } catch(ex){ token = ''; fail(err, ex.status ? explain(ex) : 'Could not save on this device (' + ex.message + ').'); }
     finally { btn.disabled = false; btn.textContent = 'Save and sign in'; }
   });
 
-  $('#lockBtn').addEventListener('click', () => { token = ''; state = null; $('#editorBody').innerHTML = ''; go(readSaved() ? 'login' : 'setup'); });
+  $('#lockBtn').addEventListener('click', () => { token = ''; state = null; $('#editorBody').innerHTML = ''; go(sealed ? 'login' : 'setup'); });
 
   /* ---------- Editor ---------- */
   let state = null;   // {SITE, PRICING, base:{prices, booked, note}, sha:{data, schedule}, booked:Set, note}
@@ -275,5 +290,5 @@ if (typeof module !== 'undefined') module.exports = { SITE, PRICING };
   // Leaving with unpublished changes: let the browser ask first.
   window.addEventListener('beforeunload', e => { if(state && !$('#saveBar').classList.contains('hidden') && !$('#publishBtn').disabled){ e.preventDefault(); e.returnValue = ''; } });
 
-  go(readSaved() ? 'login' : 'setup');
+  findSealed().then(v => { sealed = v; go(sealed ? 'login' : 'setup'); });
 })();
