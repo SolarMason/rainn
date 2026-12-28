@@ -548,10 +548,13 @@ function initQuote(){
     return lo === hi ? `Save ${lo}%` : `Save ${lo}–${hi}%`;
   };
   const setSaving = (id, text) => { const el = $('#'+id); const cell = el && el.closest('.check').querySelector('.c-price'); if(cell) cell.textContent = text; };
+  const refreshSavings = () => {
   setSaving('hostPlan', savingRange(PRICING.airbnb, 0, 1));
   setSaving('volume', savingRange(PRICING.move, 0, 1));
   setSaving('contract', (()=>{ const w = savingRange(PRICING.commercial,0,1).replace('Save ',''), m = savingRange(PRICING.commercial,0,2).replace('Save ','');
     return `Save ${w.split('–')[0].replace('%','')}–${m.split('–').pop()}`; })());
+  };
+  refreshSavings();
   const syncContract = () => { const w = $('#contractFreqWrap'); if(w) w.style.display = state.contract ? '' : 'none'; };
   bindCheck('contract','contract', syncContract);
   syncContract();
@@ -603,7 +606,7 @@ function initQuote(){
   const dateEl = $('#f_date');
   if(dateEl) dateEl.min = todayIso;
 
-  // Open days: Sundays are closed, plus any day listed as full in assets/schedule.json.
+  // Open days: Sundays are closed, plus any day the owner has marked as full.
   const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const fromIso = t => { const [y,m,d] = t.split('-').map(Number); return new Date(y, m-1, d); };
   let bookedDays = new Set();
@@ -634,12 +637,15 @@ function initQuote(){
   });
   if(dateEl) dateEl.addEventListener('change', renderDayChips);
   renderDayChips();
-  fetch('assets/schedule.json', {cache:'no-store'}).then(r=>r.ok ? r.json() : null).then(j=>{
-    if(!j) return;
-    bookedDays = new Set((j.booked||[]).filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)));
+  // Booked days and the note come from the owner page, through assets/live.js.
+  const useLive = () => {
+    const L = window.RAINN_LIVE || {};
+    bookedDays = new Set((L.booked||[]).filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)));
     renderDayChips();
-    const note = $('#dayNote'); if(note && j.note){ note.textContent = j.note; note.classList.remove('hidden'); }
-  }).catch(()=>{});
+    const note = $('#dayNote'); if(note){ note.textContent = L.note || ''; note.classList.toggle('hidden', !L.note); }
+  };
+  useLive();
+  document.addEventListener('rainns:live', () => { useLive(); refreshSavings(); updateSummary(); });
 
   // Returning customer: offer the last booking again (kept on this device only).
   const LAST_KEY = 'rainns.lastBooking';
@@ -769,9 +775,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 
 /* Fill every price marked data-p="path" from PRICING (the deploy step writes the same numbers into the pages). */
-document.addEventListener('DOMContentLoaded',()=>{
+function fillPrices(){
   document.querySelectorAll('[data-p]').forEach(el=>{
     const v = el.dataset.p.split('.').reduce((o,k)=>(o==null ? o : o[k]), PRICING);
     if(typeof v === 'number') el.textContent = fmt(v);
   });
-});
+}
+document.addEventListener('DOMContentLoaded', fillPrices);
+document.addEventListener('rainns:live', fillPrices);

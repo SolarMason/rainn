@@ -994,3 +994,6 @@ table.price th{overflow-wrap:normal;word-break:normal;hyphens:none}
   .pe-in input{font-size:1rem}
 }
 .admin-gate .field input{width:100%;box-sizing:border-box}
+.admin-history ul{margin:0;padding-left:1.1rem;font-size:.9rem}
+.admin-history li{margin-bottom:4px}
+.admin-history small{color:var(--label-2)}

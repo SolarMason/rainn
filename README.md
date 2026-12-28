@@ -20,7 +20,7 @@ A mobile-first, iOS-glassmorphic website for **Rainns Management** professional 
 └── assets/
     ├── styles.css      # Full design system (glassmorphism, mobile-first)
     ├── data.js         # THE price list + business details (edit prices here)
-    ├── schedule.json   # Days marked as full
+    ├── live.js         # Lays the owner's saved prices over data.js
     ├── app.js          # Quote calculator, text booking, menus (vanilla JS)
     ├── job.js          # Cleaner's job card
     ├── favicon.svg     # Vector favicon
@@ -62,27 +62,21 @@ as `{{p:path}}` and filled in on the published copy by the same tool.
 
 ### Changing prices without touching code — the owner page
 
-`/admin.html` ("Owner login" in the footer) is a sign-in page where the owner changes any price
-and marks days as full, then presses Publish. The site updates about a minute later.
+`/admin.html` ("Owner login" in the footer): the owner signs in with her password, changes any
+price, marks days as full, and presses Publish. Every page shows the new prices right away.
 
-How it works with no server: publishing writes `assets/data.js` and `assets/schedule.json`
-straight to this repository through GitHub, which redeploys the site. GitHub only accepts that
-with an access key, so the key is entered **once, ever**:
+How it works: `assets/data.js` is the starting price list. Her changes are kept by a small price
+service on Cloudflare (`worker/prices-worker.mjs`, the same design as the SEMS site) and laid over
+the starting list on every page by `assets/live.js`. Booked days and the note under the day picker
+are kept there too. If the service cannot be reached, pages show the starting list.
 
-1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.
-2. Repository access: only `SolarMason/rainn`. Permission: **Contents — Read and write**. Nothing
-   else. Expiration: none.
-3. Open `/admin.html`, paste the key, and type the owner password.
+- The password is never stored: the service keeps only a salted hash, allows 8 wrong tries per
+  15 minutes per address, and accepts changes only from rainn.io.
+- Publish the service or reset the password from a computer signed in to Cloudflare:
+  `RAINN_ADMIN_PASSWORD='new password' sh worker/deploy.sh` (leave the variable out to keep the
+  current password). Never write the password into a file in this repo.
 
-The page locks the key with that password and saves it as `assets/owner-key.json`. From then on
-the owner signs in on any device with the password alone. The password is never stored anywhere.
-
-Because the locked key is public, **the password is the only lock**: someone who guesses it could
-change the website's files (nothing else — the key reaches only this repository, and every change
-can be undone from the history). To change the password or replace the key, open `/admin.html`,
-choose "setting up again", and repeat step 3; then delete the old key on GitHub.
-
-### Mark a day as full — `assets/schedule.json`
+### Mark a day as full — the owner page
 
 ```json
 {

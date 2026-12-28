@@ -35,38 +35,6 @@
         <div id="loginErr" class="qerror hidden" role="alert"></div>
         <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:14px">Sign in</button>
       </form>
-      <p class="fine"><button type="button" id="resetBtn" class="linklike">Forgot the password, or setting up again?</button></p>
-    </section>
-
-    <!-- ============ First-time set-up on this device ============ -->
-    <section id="viewSetup" class="hidden admin-gate">
-      <div class="eyebrow">Owner</div>
-      <h1>Set up owner sign-in</h1>
-      <p class="lead">Done once, by whoever manages the website. After this, signing in takes only the password — on any phone or computer.</p>
-      <form id="setupForm" class="panel" novalidate>
-        <div class="field">
-          <label for="setupKey">Website access key</label>
-          <input id="setupKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required>
-        </div>
-        <div class="field"><label for="setupPass">Owner password</label><input id="setupPass" type="password" autocomplete="new-password" required></div>
-        <div class="field"><label for="setupPass2">Password again</label><input id="setupPass2" type="password" autocomplete="new-password" required></div>
-        <div id="setupErr" class="qerror hidden" role="alert"></div>
-        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:14px">Save and sign in</button>
-      </form>
-      <details class="admin-help">
-        <summary>What is the access key?</summary>
-        <div>
-          <p>GitHub will not let any page save changes without one. Whoever manages the website's GitHub account makes it once, and it is never needed again:</p>
-          <ol>
-            <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
-            <li>Repository access: <b>Only select repositories</b> → <code>SolarMason/rainn</code>.</li>
-            <li>Permissions → Repository → <b>Contents: Read and write</b>. Nothing else.</li>
-            <li>Copy the key and paste it above.</li>
-          </ol>
-          <p>Under “Expiration” choose <b>No expiration</b>, or sign-in will stop working when the key runs out.</p>
-          <p>The key is locked with the owner password and saved with the website in that locked form, so the password is all anyone needs afterwards. The password itself is never stored or sent anywhere.</p>
-        </div>
-      </details>
     </section>
 
     <!-- ============ Editor ============ -->
@@ -74,7 +42,7 @@
       <div class="job-head">
         <div class="eyebrow">Owner</div>
         <h1>Prices &amp; schedule</h1>
-        <p class="lead">Change a number, then publish. The website updates about a minute later.</p>
+        <p class="lead">Change a number, then publish. The website shows the new price right away.</p>
       </div>
       <div id="loadErr" class="qerror hidden" role="alert"></div>
       <div id="editorBody"></div>
@@ -89,6 +57,7 @@
         <div class="field" style="margin:14px 0 0"><label for="dayNoteIn">Note under the day picker <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><input id="dayNoteIn" type="text" maxlength="120" placeholder="Holiday week — limited openings"></div>
       </div>
       <p class="fine">Sundays are always closed. Past days are removed automatically when you publish.</p>
+      <div id="history" class="admin-history"></div>
       <div style="height:120px"></div>
     </section>
   </div>
@@ -106,6 +75,8 @@
   <div id="saveReview" class="shell admin-review hidden"></div>
 </div>
 
+<script src="assets/data.js" defer></script>
+<script src="assets/live.js" defer></script>
 <script src="assets/admin.js" defer></script>
 </body>
 </html>
