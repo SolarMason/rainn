@@ -541,6 +541,17 @@ function initQuote(){
   bindCheck('volume','volume');
   bindCheck('hostPlan','hostPlan');
   bindCheck('emergency','emergency');
+  // "Save …%" labels are worked out from the price list, so they stay true when prices change.
+  const savingRange = (table, from, to) => {
+    const pcts = Object.values(table).filter(Boolean).map(r => Math.round((r[from]-r[to])/r[from]*100));
+    const lo = Math.min(...pcts), hi = Math.max(...pcts);
+    return lo === hi ? `Save ${lo}%` : `Save ${lo}–${hi}%`;
+  };
+  const setSaving = (id, text) => { const el = $('#'+id); const cell = el && el.closest('.check').querySelector('.c-price'); if(cell) cell.textContent = text; };
+  setSaving('hostPlan', savingRange(PRICING.airbnb, 0, 1));
+  setSaving('volume', savingRange(PRICING.move, 0, 1));
+  setSaving('contract', (()=>{ const w = savingRange(PRICING.commercial,0,1).replace('Save ',''), m = savingRange(PRICING.commercial,0,2).replace('Save ','');
+    return `Save ${w.split('–')[0].replace('%','')}–${m.split('–').pop()}`; })());
   const syncContract = () => { const w = $('#contractFreqWrap'); if(w) w.style.display = state.contract ? '' : 'none'; };
   bindCheck('contract','contract', syncContract);
   syncContract();

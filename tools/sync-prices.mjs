@@ -15,12 +15,20 @@ const lookup = p => p.split('.').reduce((v, k) => (v == null ? v : v[k]), PRICIN
 let changed = 0, bad = 0;
 for (const file of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   const before = fs.readFileSync(path.join(root, file), 'utf8');
-  const after = before.replace(/(data-p="([^"]+)"[^>]*>)([^<]*)(<)/g, (m, open, p, old, close) => {
+  let after = before.replace(/(data-p="([^"]+)"[^>]*>)([^<]*)(<)/g, (m, open, p, old, close) => {
     const v = lookup(p);
     if (typeof v !== 'number') { console.error(`${file}: no price for "${p}"`); bad++; return m; }
     if (old !== fmt(v)) { changed++; console.log(`${file}: ${p}  ${old} -> ${fmt(v)}`); }
     return open + fmt(v) + close;
   });
+  // {{p:path}} = the bare number, for places a tag cannot go (search-engine data, page descriptions).
+  // These stay as tokens in the repo and are filled in on the published copy only.
+  if (!check) after = after.replace(/\{\{p:([\w.]+)\}\}/g, (m, p) => {
+    const v = lookup(p);
+    if (typeof v !== 'number') { console.error(`${file}: no price for "${p}"`); bad++; return m; }
+    return String(v);
+  });
+  else for (const m of before.matchAll(/\{\{p:([\w.]+)\}\}/g)) if (typeof lookup(m[1]) !== 'number') { console.error(`${file}: no price for "${m[1]}"`); bad++; }
   if (after !== before && !check) fs.writeFileSync(path.join(root, file), after);
 }
 console.log(changed ? `${changed} price(s) ${check ? 'out of step' : 'updated'}` : 'All pages match assets/data.js');

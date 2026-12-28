@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6ef">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Owner — prices &amp; schedule · Rainns Management</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="job-page admin-page">
+<header class="site-header">
+  <div class="shell nav">
+    <a class="brand" href="index.html" aria-label="Rainns Management — home"><span class="brand-mark" aria-hidden="true">R</span><span class="brand-text"><b>RAINNS</b><small>management</small></span></a>
+    <button type="button" id="lockBtn" class="btn btn-glass btn-sm hidden">Lock</button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="shell job-shell">
+
+    <!-- ============ Sign in ============ -->
+    <section id="viewLogin" class="hidden admin-gate">
+      <div class="eyebrow">Owner</div>
+      <h1>Sign in</h1>
+      <p class="lead">Change your prices and mark days as full.</p>
+      <form id="loginForm" class="panel" novalidate>
+        <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" required></div>
+        <div id="loginErr" class="qerror hidden" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:14px">Sign in</button>
+      </form>
+      <p class="fine"><button type="button" id="resetBtn" class="linklike">Forgot the password, or setting up again?</button></p>
+    </section>
+
+    <!-- ============ First-time set-up on this device ============ -->
+    <section id="viewSetup" class="hidden admin-gate">
+      <div class="eyebrow">Owner</div>
+      <h1>Set up this device</h1>
+      <p class="lead">One time on each phone or computer you'll change prices from.</p>
+      <form id="setupForm" class="panel" novalidate>
+        <div class="field">
+          <label for="setupKey">Website access key</label>
+          <input id="setupKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required>
+        </div>
+        <div class="field"><label for="setupPass">Choose your password</label><input id="setupPass" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label for="setupPass2">Password again</label><input id="setupPass2" type="password" autocomplete="new-password" required></div>
+        <div id="setupErr" class="qerror hidden" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:14px">Save and sign in</button>
+      </form>
+      <details class="admin-help">
+        <summary>What is the access key?</summary>
+        <div>
+          <p>It is what lets this page save changes to the website. Whoever manages the website's GitHub account makes it once:</p>
+          <ol>
+            <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+            <li>Repository access: <b>Only select repositories</b> → <code>SolarMason/rainn</code>.</li>
+            <li>Permissions → Repository → <b>Contents: Read and write</b>. Nothing else.</li>
+            <li>Copy the key and paste it above.</li>
+          </ol>
+          <p>The key is locked with your password and kept only on this device. It is never put on the website, and your password is never sent anywhere.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ Editor ============ -->
+    <section id="viewEditor" class="hidden">
+      <div class="job-head">
+        <div class="eyebrow">Owner</div>
+        <h1>Prices &amp; schedule</h1>
+        <p class="lead">Change a number, then publish. The website updates about a minute later.</p>
+      </div>
+      <div id="loadErr" class="qerror hidden" role="alert"></div>
+      <div id="editorBody"></div>
+
+      <span class="q-sub">Days marked as full</span>
+      <div class="panel">
+        <div class="admin-add-day">
+          <div class="field" style="flex:1;margin:0"><label for="dayAdd">Add a day</label><input id="dayAdd" type="date"></div>
+          <button type="button" id="dayAddBtn" class="btn btn-glass">Add</button>
+        </div>
+        <div id="dayList" class="admin-days"></div>
+        <div class="field" style="margin:14px 0 0"><label for="dayNoteIn">Note under the day picker <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><input id="dayNoteIn" type="text" maxlength="120" placeholder="Holiday week — limited openings"></div>
+      </div>
+      <p class="fine">Sundays are always closed. Past days are removed automatically when you publish.</p>
+      <div style="height:120px"></div>
+    </section>
+  </div>
+</main>
+
+<!-- Sticky publish bar -->
+<div id="saveBar" class="admin-bar hidden" role="region" aria-label="Publish changes">
+  <div class="shell admin-bar-in">
+    <div id="saveSummary" class="admin-bar-text"></div>
+    <div class="admin-bar-actions">
+      <button type="button" id="discardBtn" class="btn btn-ghost btn-sm">Undo all</button>
+      <button type="button" id="publishBtn" class="btn btn-primary">Publish</button>
+    </div>
+  </div>
+  <div id="saveReview" class="shell admin-review hidden"></div>
+</div>
+
+<script src="assets/admin.js" defer></script>
+</body>
+</html>
