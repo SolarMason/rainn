@@ -66,19 +66,21 @@ as `{{p:path}}` and filled in on the published copy by the same tool.
 and marks days as full, then presses Publish. The site updates about a minute later.
 
 How it works with no server: publishing writes `assets/data.js` and `assets/schedule.json`
-straight to this repository through GitHub, which redeploys the site. That needs a GitHub access
-key, entered **once per device**:
+straight to this repository through GitHub, which redeploys the site. GitHub only accepts that
+with an access key, so the key is entered **once, ever**:
 
 1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.
-2. Repository access: only `SolarMason/rainn`. Permission: **Contents — Read and write**. Nothing else.
-3. Open `/admin.html`, paste the key, and choose the password.
+2. Repository access: only `SolarMason/rainn`. Permission: **Contents — Read and write**. Nothing
+   else. Expiration: none.
+3. Open `/admin.html`, paste the key, and type the owner password.
 
-The key is encrypted with that password and kept only in that browser. Neither the key nor the
-password is ever stored in this repository — a password written into a public static site would
-be readable by anyone, so it is deliberately not here.
+The page locks the key with that password and saves it as `assets/owner-key.json`. From then on
+the owner signs in on any device with the password alone. The password is never stored anywhere.
 
-Business details — phone, email, the Google review link, closed weekdays — are in the `SITE`
-list at the top of the same file.
+Because the locked key is public, **the password is the only lock**: someone who guesses it could
+change the website's files (nothing else — the key reaches only this repository, and every change
+can be undone from the history). To change the password or replace the key, open `/admin.html`,
+choose "setting up again", and repeat step 3; then delete the old key on GitHub.
 
 ### Mark a day as full — `assets/schedule.json`
 

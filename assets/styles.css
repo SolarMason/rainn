@@ -993,3 +993,4 @@ table.price th{overflow-wrap:normal;word-break:normal;hyphens:none}
   .pe-in{padding:0 6px}
   .pe-in input{font-size:1rem}
 }
+.admin-gate .field input{width:100%;box-sizing:border-box}
