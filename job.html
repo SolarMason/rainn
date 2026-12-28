@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6ef">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Job card — Rainns Management</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="job-page">
+<header class="site-header">
+  <div class="shell nav">
+    <a class="brand" href="index.html" aria-label="Rainns Management — home"><span class="brand-mark" aria-hidden="true">R</span><span class="brand-text"><b>RAINNS</b><small>management</small></span></a>
+    <span class="job-tag">Job card</span>
+  </div>
+</header>
+
+<main id="main">
+  <div class="shell job-shell">
+
+    <!-- Shown when the page is opened without a booking link -->
+    <section id="jobEmpty" class="hidden" style="padding:48px 0">
+      <div class="panel text-center">
+        <h1 style="font-size:1.8rem">No job loaded</h1>
+        <p class="lead" style="margin:0 auto 18px">Open this page from the “Job details” link at the bottom of a booking text.</p>
+        <a class="btn btn-primary" href="index.html">Go to the website</a>
+      </div>
+    </section>
+
+    <div id="job" class="hidden">
+      <section class="job-head">
+        <div class="eyebrow" id="jobRef"></div>
+        <h1 id="jobTitle"></h1>
+        <p class="lead" id="jobPlan"></p>
+      </section>
+
+      <span class="q-sub">Visit</span>
+      <div class="check-list job-facts" id="jobFacts"></div>
+
+      <span class="q-sub">Text the customer</span>
+      <div class="panel job-msg">
+        <div class="field" style="margin-bottom:12px">
+          <label for="custPhone">Customer's mobile <span style="text-transform:none;letter-spacing:0;font-weight:500">(the number the booking text came from)</span></label>
+          <input id="custPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="570 555 0100">
+        </div>
+        <div class="job-msg-actions">
+          <a class="btn btn-primary" id="msgConfirm" href="#">Confirm booking</a>
+          <a class="btn btn-glass" id="msgOmw" href="#">On my way</a>
+          <a class="btn btn-glass" id="msgDone" href="#">All done</a>
+        </div>
+        <p class="fine" style="text-align:left;margin-top:10px">Each button opens Messages with the text written for you. Without a number, pick the customer in Messages yourself.</p>
+      </div>
+
+      <span class="q-sub">Quoted</span>
+      <div class="panel job-price">
+        <div id="jobLines"></div>
+        <div class="total"><span class="lbl" id="jobTotalLabel">Estimated total</span><span class="val" id="jobTotal"></span></div>
+        <p class="fine" id="jobThen" style="text-align:right"></p>
+      </div>
+
+      <div class="job-progress">
+        <div class="qprog-top"><span id="jobCount">Checklist</span><b id="jobPct"></b></div>
+        <div class="qbar"><i id="jobBar" style="width:0"></i></div>
+      </div>
+      <div id="jobChecklist"></div>
+      <p id="jobChecklistErr" class="fine hidden">The checklist could not be loaded — check your connection and reload.</p>
+
+      <div class="job-foot">
+        <button type="button" class="btn btn-glass" id="jobShare">Send this job to a cleaner</button>
+        <button type="button" class="btn btn-ghost" id="jobReset">Clear all ticks</button>
+      </div>
+      <p class="fine">Ticks are saved on this phone only. The job details travel inside the link — nothing is stored online.</p>
+    </div>
+  </div>
+</main>
+
+<script src="assets/data.js" defer></script>
+<script src="assets/job.js" defer></script>
+</body>
+</html>

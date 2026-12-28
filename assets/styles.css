@@ -878,3 +878,40 @@ table.price th,table.price td{border-bottom:.5px solid var(--hair)}
   .tabbar a svg{width:20px;height:20px}
   body{padding-bottom:calc(46px + env(safe-area-inset-bottom))}
 }
+
+/* ---- Open-day picker, rebook banner, prep list ---- */
+.day-chips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0;border-radius:12px;background:#fff;border:.5px solid var(--hair);min-height:62px;justify-content:center}
+.day-chip small{font-size:.66rem;font-weight:600;color:var(--label-2);text-transform:uppercase;letter-spacing:.03em}
+.day-chip b{font-size:1.15rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.day-chip:active{transform:scale(.95)}
+.day-chip.on{background:var(--tint);border-color:var(--tint);color:#fff}
+.day-chip.on small{color:rgba(255,255,255,.85)}
+.rebook{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:#fff;border:.5px solid var(--hair);border-radius:16px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.rebook p{margin:0;font-weight:600;flex:1 1 220px}
+.rebook-actions{display:flex;gap:6px}
+.prep{margin-top:16px;padding-top:14px;border-top:.5px solid var(--hair);font-size:.9rem;color:var(--ink-2)}
+.prep ul{margin:6px 0 0;padding-left:1.1rem}
+.prep li{margin-bottom:4px}
+
+/* ---- Job card (cleaner's page) ---- */
+.job-shell{max-width:680px;padding-top:20px;padding-bottom:40px}
+.job-page{padding-bottom:0}
+.job-tag{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--label-2);background:var(--fill);padding:6px 12px;border-radius:999px}
+.job-head h1{font-size:clamp(1.7rem,6vw,2.3rem);margin-bottom:6px}
+.job-head .lead{font-size:1.05rem;margin-bottom:0}
+.job-fact{cursor:default;align-items:center}
+.job-fact .c-label{font-size:1.02rem;font-weight:600;line-height:1.35;word-break:break-word}
+.job-fact .c-label small{font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--label-2)}
+.job-msg,.job-price{padding:16px}
+.job-msg-actions{display:flex;flex-wrap:wrap;gap:8px}
+.job-msg-actions .btn{flex:1 1 140px}
+.job-price .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:.95rem;border-bottom:.5px solid var(--hair)}
+.job-price .line .v{font-weight:700;font-variant-numeric:tabular-nums}
+.job-price .empty{font-size:.9rem;color:var(--label-2);padding:8px 0}
+.job-progress{position:sticky;top:var(--header-h);z-index:20;background:rgba(250,247,242,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:12px 4px 10px;margin:22px -4px 0}
+.job-progress .qprog-top b{color:var(--sage-text)}
+.job-foot{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 4px}
+.job-foot .btn{flex:1 1 180px}
+.job-msg-actions .btn:first-child{flex-basis:100%}
+.job-head{padding:8px 0 4px}

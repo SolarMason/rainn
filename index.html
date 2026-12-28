@@ -276,10 +276,10 @@
     <div class="hero-visual">
       <div class="glass-card hero-card">
         <h3>Live pricing preview</h3>
-        <div class="price-row"><span class="label">Studio · Standard</span><span class="price"><span class="strike">$185</span>$149<small style="color:var(--muted);font-size:.7rem;font-weight:400;font-family:inherit">/biweekly</small></span></div>
-        <div class="price-row"><span class="label">2 BR · Standard</span><span class="price"><span class="strike">$285</span>$229</span></div>
-        <div class="price-row"><span class="label">Airbnb Turnover · 1 BR</span><span class="price"><span class="strike">$165</span>$129</span></div>
-        <div class="price-row"><span class="label">Office · under 1,000 sq ft</span><span class="price"><span class="strike">$225</span>$179</span></div>
+        <div class="price-row"><span class="label">Studio · Standard</span><span class="price"><span class="strike" data-p="standard.studio.0">$185</span><span data-p="standard.studio.1">$149</span><small style="color:var(--muted);font-size:.7rem;font-weight:400;font-family:inherit">/biweekly</small></span></div>
+        <div class="price-row"><span class="label">2 BR · Standard</span><span class="price"><span class="strike" data-p="standard.br2.0">$285</span><span data-p="standard.br2.1">$229</span></span></div>
+        <div class="price-row"><span class="label">Airbnb Turnover · 1 BR</span><span class="price"><span class="strike" data-p="airbnb.br1.0">$165</span><span data-p="airbnb.br1.1">$129</span></span></div>
+        <div class="price-row"><span class="label">Office · under 1,000 sq ft</span><span class="price"><span class="strike" data-p="commercial.sqft1000.0">$225</span><span data-p="commercial.sqft1000.1">$179</span></span></div>
         <a href="#quote" class="btn btn-primary" style="width:100%;margin-top:14px">Build a real quote →</a>
       </div>
       <div class="floating-chip c1"><span class="ico">✓</span> 24h guarantee</div>
@@ -334,7 +334,7 @@
         </div>
         <h3>Residential Homes</h3>
         <p>Standard, deep, and move-out cleaning. Flat rates by home size — no square-footage surprises, no fine print.</p>
-        <div class="from">from <b>$149</b> biweekly</div>
+        <div class="from">from <b data-p="standard.studio.1">$149</b> biweekly</div>
         <a href="services.html#residential" class="svc-cta">See what's included →</a>
       </div>
 
@@ -344,7 +344,7 @@
         </div>
         <h3>Businesses & Offices</h3>
         <p>Priced by square footage and frequency. Weekly and multi-visit contracts drop the per-visit rate significantly.</p>
-        <div class="from">from <b>$159</b> per visit</div>
+        <div class="from">from <b data-p="commercial.sqft1000.2">$159</b> per visit</div>
         <a href="services.html#commercial" class="svc-cta">See commercial services →</a>
       </div>
 
@@ -354,7 +354,7 @@
         </div>
         <h3>Airbnb Hosts</h3>
         <p>Guest-ready turnovers in your checkout window. Photo inspection, damage report, linen staging — all included, no charge.</p>
-        <div class="from">from <b>$115</b> per turnover</div>
+        <div class="from">from <b data-p="airbnb.studio.1">$115</b> per turnover</div>
         <a href="services.html#airbnb" class="svc-cta">See Airbnb services →</a>
       </div>
 
@@ -364,7 +364,7 @@
         </div>
         <h3>Deep Cleaning</h3>
         <p>Standard clean plus baseboards, door frames, switch plates, ceiling fans, vents, cabinet fronts, appliance exteriors, and behind furniture.</p>
-        <div class="from">from <b>$249</b> as first plan visit</div>
+        <div class="from">from <b data-p="deep.studio.1">$249</b> as first plan visit</div>
         <a href="services.html#deep" class="svc-cta">What's included →</a>
       </div>
 
@@ -374,7 +374,7 @@
         </div>
         <h3>Move-In / Move-Out</h3>
         <p>Empty-property service. Inside every cabinet and drawer, inside the oven and fridge, closets, garage sweep, full bathroom detail — with free photo documentation.</p>
-        <div class="from">from <b>$275</b> for volume clients</div>
+        <div class="from">from <b data-p="move.studio.1">$275</b> for volume clients</div>
         <a href="services.html#move" class="svc-cta">Move-out details →</a>
       </div>
 
@@ -398,6 +398,14 @@
       <div class="eyebrow">Instant quote</div>
       <h2>Build your quote. Book by text.</h2>
       <p>Pick your service, size, and extras and watch the price update. Then send it to us in one text — we text back to confirm your day.</p>
+    </div>
+
+    <div id="rebook" class="rebook hidden" role="region" aria-label="Book again">
+      <p id="rebookText"></p>
+      <div class="rebook-actions">
+        <button type="button" id="rebookYes" class="btn btn-primary btn-sm">Book it again</button>
+        <button type="button" id="rebookNo" class="btn btn-ghost btn-sm">Start fresh</button>
+      </div>
     </div>
 
     <div id="quoteWrap" class="quote">
@@ -643,7 +651,12 @@
             <div class="field"><label for="f_name">Your name</label><input id="f_name" type="text" autocomplete="name" required></div>
             <div class="field"><label for="f_address">Address or town</label><input id="f_address" type="text" autocomplete="street-address" placeholder="Street and town" required></div>
 
-            <div class="field"><label for="f_date">Preferred day <span style="text-transform:none;letter-spacing:0;font-weight:500">(Mon–Sat)</span></label><input id="f_date" type="date"></div>
+            <div class="field">
+              <label id="lbl_days">Next open days</label>
+              <div id="dayChips" class="day-chips" role="group" aria-labelledby="lbl_days"></div>
+              <p id="dayNote" class="fine hidden" style="text-align:left;margin:8px 4px 0"></p>
+            </div>
+            <div class="field"><label for="f_date">Or pick a later day <span style="text-transform:none;letter-spacing:0;font-weight:500">(Mon–Sat)</span></label><input id="f_date" type="date"></div>
             <div class="field">
               <label id="lbl_window">Arrival window</label>
               <div class="seg" role="radiogroup" aria-labelledby="lbl_window">
@@ -678,7 +691,16 @@
               <div class="done-actions">
                 <a id="quoteSms" class="btn btn-primary" href="sms:+15704684396">Open Messages</a>
                 <button type="button" id="quoteCopy" class="btn btn-glass">Copy</button>
+                <a id="quoteCal" class="btn btn-glass hidden" href="#" download="rainns-cleaning.ics">Add to calendar</a>
                 <a id="quoteMail" class="btn btn-ghost" href="mailto:aresivan15@icloud.com">Email instead</a>
+              </div>
+              <div class="prep">
+                <b>Before we arrive</b>
+                <ul>
+                  <li>Clear dishes and clutter from the surfaces you want cleaned.</li>
+                  <li>Put away valuables and secure any pets.</li>
+                  <li>Text us the door code or where the key is, if you won't be there.</li>
+                </ul>
               </div>
             </div>
           </div>
@@ -926,6 +948,7 @@
   </div>
 </footer>
 
+<script src="assets/data.js" defer></script>
 <script src="assets/app.js" defer></script>
 </body>
 </html>
