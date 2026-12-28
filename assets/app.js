@@ -200,10 +200,11 @@ const fmt = n => (typeof n === 'number') ? '$'+n.toLocaleString('en-US',{maximum
 const state = {
   step:0,
   service:'',      // residential | airbnb | commercial
-  type:'standard', // standard | deep | move | (airbnb/commercial fixed)
+  type:'standard', // standard | deep | move  (residential only)
   bedrooms:'',     // studio | br1..br5
   size:'',         // sqft1000..sqft10kp
-  frequency:'once',// once | weekly | biweekly | monthly
+  frequency:'once',// once | weekly | biweekly | monthly  (residential standard/deep)
+  volume:false,    // move-in/out: 4+ per year volume client
   addons:new Set(),
   qty:{windows:0,fans:0,blinds:0},
   airbnbAddons:new Set(),
@@ -215,6 +216,11 @@ const state = {
   contractFreq:'weekly', // weekly | multi
   contact:{name:'',email:'',phone:'',address:'',date:'',notes:''},
 };
+
+const PHONE_DISPLAY = '570.468.4396';
+const PHONE_TEL = '+15704684396';
+const QUOTE_EMAIL = 'aresivan15@icloud.com';
+const EMERGENCY_RATE = 0.25;
 
 /* ---- Panel definitions ---- */
 const stepTitles = ['Service','Property','Frequency','Add-ons','Contact'];
@@ -229,23 +235,73 @@ function renderSteps(){
     let cls = 'qstep';
     if(i===state.step) cls+=' active';
     else if(i<state.step) cls+=' done';
-    return `<div class="${cls}">${i+1}. ${t}</div>`;
+    return `<div class="${cls}"${i===state.step?' aria-current="step"':''}>${i+1}. ${t}</div>`;
   }).join('');
+  // Keep the current step visible when the row of steps scrolls sideways on phones.
+  const cur = $('.qstep.active', wrap);
+  if(cur) wrap.scrollLeft = Math.max(0, cur.offsetLeft - wrap.offsetLeft - 16);
 }
 
-function showPanel(n){
+/* Inline validation message inside the current step (no browser pop-ups). */
+function showError(msg){
+  const panel = $$('.qpanel')[state.step]; if(!panel) return;
+  let box = $('.qerror', panel);
+  if(!box){
+    box = document.createElement('div');
+    box.className = 'qerror';
+    box.setAttribute('role','alert');
+    panel.insertBefore(box, $('.qnav', panel));
+  }
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+function clearError(){
+  $$('.qerror').forEach(b=>b.classList.add('hidden'));
+  $$('.field input.invalid').forEach(i=>i.classList.remove('invalid'));
+}
+
+/* Show only the controls that apply to the chosen service (and residential clean type). */
+function syncVisibility(){
+  $$('.svc-only').forEach(el=>{
+    const services = el.dataset.for.split(',');
+    const types = el.dataset.restype ? el.dataset.restype.split(',') : null;
+    const show = services.includes(state.service) && (!types || types.includes(state.type));
+    el.style.display = show ? '' : 'none';
+  });
+}
+
+// scroll=true only when the visitor pressed Continue/Back — never on page load.
+function showPanel(n, scroll){
   state.step = n;
+  clearError();
   renderSteps();
   $$('.qpanel').forEach((p,i)=>p.classList.toggle('active', i===n));
   updateSummary();
-  // Scroll into view on mobile
   const q = $('#quoteWrap');
-  if(q && window.innerWidth < 960) q.scrollIntoView({behavior:'smooth',block:'start'});
+  if(scroll && q && window.innerWidth < 960) q.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 /* ============================================================
    PRICING ENGINE
    ============================================================ */
+
+/* Plan pricing on add-ons applies only with an active recurring home plan. */
+function isOnPlan(){
+  return state.service==='residential' && state.type!=='move' && state.frequency!=='once';
+}
+
+/* Human label for the chosen cadence — used in the summary badge and the emailed quote. */
+function planLabel(){
+  if(state.service==='residential'){
+    if(state.type==='move') return state.volume ? 'Volume rate (4+ per year)' : 'One-time move clean';
+    if(state.type==='deep' && state.frequency!=='once') return `Deep first visit, then ${PRICING.freqLabel[state.frequency].toLowerCase()}`;
+    return PRICING.freqLabel[state.frequency];
+  }
+  if(state.service==='airbnb') return state.hostPlan ? 'Host Plan turnover' : 'Single turnover';
+  if(state.service==='commercial') return state.contract ? (state.contractFreq==='multi' ? '2–5× weekly contract' : 'Weekly contract') : 'One-time visit';
+  return '';
+}
+
 function calcBase(){
   const s = state.service;
   if(!s) return {base:0, label:''};
@@ -254,30 +310,29 @@ function calcBase(){
     const table = PRICING[state.type];
     if(!table || !state.bedrooms) return {base:0,label:''};
     const row = table[state.bedrooms];
-    if(!row){ return {base:null, label:`${PRICING.bedroomLabel[state.bedrooms]} — Custom quote by phone`}; }
+    const size = PRICING.bedroomLabel[state.bedrooms];
+    if(!row) return {base:null, label:`${size} — Custom quote by phone`};
     if(state.type==='standard'){
-      const idx = PRICING.freqCol[state.frequency];
-      return {base:row[idx], label:`Standard clean · ${PRICING.bedroomLabel[state.bedrooms]}`};
+      return {base:row[PRICING.freqCol[state.frequency]], label:`Standard clean · ${size}`};
     }
     if(state.type==='deep'){
-      const idx = (state.frequency==='once') ? 0 : 1; // discount when starting a plan
-      return {base:row[idx], label:`Deep clean · ${PRICING.bedroomLabel[state.bedrooms]}`};
+      if(state.frequency==='once') return {base:row[0], label:`Deep clean · ${size}`};
+      // Starting a plan: discounted deep clean first, standard recurring rate after that.
+      const std = PRICING.standard[state.bedrooms];
+      return {base:row[1], label:`Deep clean (first visit) · ${size}`,
+              then: std ? std[PRICING.freqCol[state.frequency]] : null};
     }
     if(state.type==='move'){
-      const idx = state.frequency==='monthly' || state.frequency==='weekly' || state.frequency==='biweekly' ? 1 : 0;
-      // If landlord flag set via frequency? Simpler: base price = single unless "recurring" chosen → volume rate
-      return {base:row[idx], label:`Move-in/out · ${PRICING.bedroomLabel[state.bedrooms]}`};
+      return {base:row[state.volume?1:0], label:`Move-in/out · ${size}${state.volume?' (volume rate)':''}`};
     }
   }
 
   if(s==='airbnb'){
-    const row = PRICING.airbnb[state.bedrooms];
     if(!state.bedrooms) return {base:0,label:''};
-    if(!row) return {base:null, label:`${PRICING.bedroomLabel[state.bedrooms]} — Custom quote by phone`};
-    const base = state.hostPlan ? row[1] : row[0];
-    let out = {base, label:`Airbnb turnover · ${PRICING.bedroomLabel[state.bedrooms]}${state.hostPlan?' (Host Plan)':''}`};
-    if(state.emergency) out.base = Math.round(out.base * 1.25);
-    return out;
+    const row = PRICING.airbnb[state.bedrooms];
+    const size = PRICING.bedroomLabel[state.bedrooms];
+    if(!row) return {base:null, label:`${size} — Custom quote by phone`};
+    return {base: state.hostPlan ? row[1] : row[0], label:`Airbnb turnover · ${size}${state.hostPlan?' (Host Plan)':''}`};
   }
 
   if(s==='commercial'){
@@ -294,22 +349,23 @@ function calcBase(){
 
 function calcAddons(){
   const lines = [];
-  const onPlan = state.frequency !== 'once' || state.hostPlan || state.contract;
+  const onPlan = isOnPlan();
 
   if(state.service==='residential'){
     state.addons.forEach(k=>{
       const a = PRICING.addons[k]; if(!a) return;
-      const p = onPlan ? a.plan : a.std;
-      lines.push({label:a.label, price:p});
+      lines.push({label:a.label, price: onPlan ? a.plan : a.std});
     });
     Object.entries(state.qty).forEach(([k,q])=>{
       if(!q) return;
       const a = PRICING.qtyAddons[k]; if(!a) return;
-      const each = onPlan ? a.plan : a.std;
-      lines.push({label:`${a.label} × ${q}`, price:each*q});
+      lines.push({label:`${a.label} × ${q}`, price:(onPlan ? a.plan : a.std)*q});
     });
   }
   if(state.service==='airbnb'){
+    // Same-day surcharge is shown as its own line so the base rate stays recognisable.
+    const {base} = calcBase();
+    if(state.emergency && base) lines.push({label:'Same-day / emergency (+25%)', price:Math.round(base*EMERGENCY_RATE)});
     state.airbnbAddons.forEach(k=>{
       const a = PRICING.airbnbAddons[k]; if(!a) return;
       lines.push({label:a.label, price:a.price});
@@ -330,36 +386,53 @@ function calcAddons(){
   return lines;
 }
 
+function calcTotal(){
+  const b = calcBase();
+  const addons = calcAddons();
+  return {...b, addons, total:(b.base||0) + addons.reduce((a,l)=>a+l.price,0)};
+}
+
+/* The add-on list shows the price this visitor will actually pay. */
+function renderAddonPrices(){
+  const onPlan = isOnPlan();
+  $$('.addon-check').forEach(c=>{
+    const a = PRICING.addons[c.value]; const cell = c.parentElement.querySelector('.c-price');
+    if(!a || !cell) return;
+    cell.innerHTML = onPlan ? `<s>${fmt(a.std)}</s>${fmt(a.plan)}` : `${fmt(a.std)}<small>${fmt(a.plan)} on a plan</small>`;
+  });
+  $$('.qty:not([data-group])').forEach(w=>{
+    const a = PRICING.qtyAddons[w.dataset.key]; const note = w.parentElement.querySelector('.c-label small');
+    if(!a || !note) return;
+    const per = a.unit==='set' ? 'per set' : 'each';
+    note.textContent = onPlan ? `${fmt(a.plan)} ${per} (plan rate)` : `${fmt(a.std)} ${per} · ${fmt(a.plan)} on a plan`;
+  });
+}
+
 function updateSummary(){
-  const {base,label} = calcBase();
-  const addonLines = calcAddons();
+  const {base,label,then,addons:addonLines,total} = calcTotal();
+  renderAddonPrices();
   const sum = $('#summaryBody'); if(!sum) return;
 
   let html = '';
-
-  // Frequency badge
-  const freqBadge = state.service==='residential' ? PRICING.freqLabel[state.frequency]
-    : state.service==='airbnb' ? (state.hostPlan?'Host Plan turnover':'Single turnover')
-    : state.service==='commercial' ? (state.contract ? (state.contractFreq==='multi'?'2–5× weekly contract':'Weekly contract') : 'One-time visit')
-    : null;
-  if(freqBadge) html += `<div class="frequency-badge"><span>◆</span> ${freqBadge}</div>`;
+  const badge = planLabel();
+  if(badge) html += `<div class="frequency-badge"><span>◆</span> ${badge}</div>`;
 
   if(!state.service){
     html += '<div class="empty">Choose a service to see live pricing.</div>';
   } else if(base===null){
     html += `<div class="line"><span class="l">${label}</span><span class="v">Quote</span></div>`;
-    html += '<div class="empty">Call <a href="tel:+15704684396">570.468.4396</a> for a free walkthrough & written quote.</div>';
+    html += `<div class="empty">Call <a href="tel:${PHONE_TEL}">${PHONE_DISPLAY}</a> for a free walkthrough &amp; written quote.</div>`;
   } else {
     if(base>0) html += `<div class="line"><span class="l">${label}</span><span class="v">${fmt(base)}</span></div>`;
+    else html += '<div class="empty">Pick a size to see your price.</div>';
     addonLines.forEach(l=> html += `<div class="line"><span class="l">${l.label}</span><span class="v">${fmt(l.price)}</span></div>`);
   }
-
   sum.innerHTML = html;
 
   // Total
-  const total = (base||0) + addonLines.reduce((a,b)=>a+b.price,0);
   const tv = $('#totalValue');
   const tl = $('#totalLabel');
+  const isRecur = isOnPlan() && state.type==='standard';
   if(tv && tl){
     if(base===null){
       tv.innerHTML = '<span style="font-size:1.4rem">Custom</span>';
@@ -368,29 +441,55 @@ function updateSummary(){
       tv.textContent = '$0';
       tl.textContent = 'Est. total';
     } else {
-      const isRecur = state.frequency!=='once' && state.service==='residential';
       tv.innerHTML = fmt(total) + (isRecur?'<small>/visit</small>':'');
-      tl.textContent = isRecur ? 'Est. per-visit rate' : 'Estimated total';
+      tl.textContent = isRecur ? 'Est. per-visit rate' : (then ? 'Est. first visit' : 'Estimated total');
     }
   }
 
-  // Savings note
+  // Savings / follow-on note
   const disc = $('#discNote');
   if(disc){
     disc.textContent = '';
-    if(state.service==='residential' && state.frequency!=='once' && base){
-      const onceTable = PRICING.standard[state.bedrooms];
-      if(onceTable && state.type==='standard'){
-        const oncePrice = onceTable[0];
-        const save = oncePrice - base;
-        if(save>0) disc.textContent = `You save ${fmt(save)} per visit vs. one-time.`;
-      }
+    if(isRecur && base){
+      const save = PRICING.standard[state.bedrooms][0] - base;
+      if(save>0) disc.textContent = `You save ${fmt(save)} per visit vs. one-time.`;
+    }
+    if(then && base){
+      disc.textContent = `Then ${fmt(then)} per ${PRICING.freqLabel[state.frequency].replace(' recurring','').toLowerCase()} visit (plus any add-ons).`;
     }
     if(state.service==='airbnb' && state.hostPlan && base){
       const row = PRICING.airbnb[state.bedrooms];
       if(row){ const save = row[0]-row[1]; if(save>0) disc.textContent = `Host Plan saves ${fmt(save)} per turnover.`; }
     }
+    if(state.service==='commercial' && state.contract && base){
+      const row = PRICING.commercial[state.size];
+      if(row){ const save = row[0]-base; if(save>0) disc.textContent = `Contract saves ${fmt(save)} per visit vs. one-time.`; }
+    }
   }
+}
+
+/* Plain-text version of the quote, used for the email and the copy button. */
+function buildQuoteText(){
+  const c = state.contact;
+  const {base,label,then,addons,total} = calcTotal();
+  const svcName = {residential:'Home cleaning', airbnb:'Airbnb turnover', commercial:'Business cleaning'}[state.service] || state.service;
+  return [
+    'Hi Rainns Management — I would like to request the following service:',
+    '',
+    `Service: ${svcName}${label?' ('+label+')':''}`,
+    `Plan: ${planLabel()}`,
+    base===null ? 'Base: Requires a walkthrough / custom quote.' : `Base price: ${fmt(base)}`,
+    ...addons.map(a=>`  + ${a.label} — ${fmt(a.price)}`),
+    total ? `Estimated total: ${fmt(total)}${then?' (first visit)':''}` : '',
+    then ? `Following visits: ${fmt(then)} each` : '',
+    '',
+    `Name: ${c.name}`,
+    `Phone: ${c.phone}`,
+    `Email: ${c.email}`,
+    c.address ? `Address: ${c.address}` : '',
+    c.date ? `Preferred date: ${c.date}` : '',
+    c.notes ? `Notes: ${c.notes}` : '',
+  ].filter((l,i,arr)=> l!=='' || (i>0 && arr[i-1]!=='')).join('\n').trim();
 }
 
 /* ============================================================
@@ -399,37 +498,41 @@ function updateSummary(){
 function initQuote(){
   const root = $('#quoteWrap'); if(!root) return;
 
-  renderSteps();
-  showPanel(0);
+  // Start from what the form actually shows (browsers restore inputs on back/refresh).
+  const checked = name => { const r = $(`input[name="${name}"]:checked`); return r ? r.value : ''; };
+  state.service = checked('service');
+  state.type = checked('restype') || 'standard';
+  state.bedrooms = checked('bedrooms');
+  state.size = checked('size');
+  state.frequency = checked('frequency') || 'once';
+  state.contractFreq = checked('contractFreq') || 'weekly';
+  syncVisibility();
+
+  showPanel(0, false);
 
   // Step 1: Service
   $$('input[name="service"]').forEach(r=>{
     r.addEventListener('change', ()=>{
       state.service = r.value;
-      // reset type per service
-      if(state.service==='residential') state.type = 'standard';
-      // Show/hide relevant sub-controls
-      $$('.svc-only').forEach(el=>{
-        const need = el.dataset.for.split(',');
-        el.style.display = need.includes(state.service) ? '' : 'none';
-      });
+      clearError();
+      syncVisibility();
       updateSummary();
     });
   });
 
   // Residential type radios
   $$('input[name="restype"]').forEach(r=>{
-    r.addEventListener('change',()=>{ state.type=r.value; updateSummary(); });
+    r.addEventListener('change',()=>{ state.type=r.value; syncVisibility(); updateSummary(); });
   });
 
   // Bedrooms
   $$('input[name="bedrooms"]').forEach(r=>{
-    r.addEventListener('change',()=>{ state.bedrooms=r.value; updateSummary(); });
+    r.addEventListener('change',()=>{ state.bedrooms=r.value; clearError(); updateSummary(); });
   });
 
   // Sqft
   $$('input[name="size"]').forEach(r=>{
-    r.addEventListener('change',()=>{ state.size=r.value; updateSummary(); });
+    r.addEventListener('change',()=>{ state.size=r.value; clearError(); updateSummary(); });
   });
 
   // Frequency
@@ -437,122 +540,125 @@ function initQuote(){
     r.addEventListener('change',()=>{ state.frequency=r.value; updateSummary(); });
   });
 
-  // Airbnb host plan
-  const hp = $('#hostPlan');
-  if(hp) hp.addEventListener('change',()=>{ state.hostPlan=hp.checked; updateSummary(); });
-  const em = $('#emergency');
-  if(em) em.addEventListener('change',()=>{ state.emergency=em.checked; updateSummary(); });
+  // Simple on/off choices
+  const bindCheck = (id, key, after) => {
+    const el = $('#'+id); if(!el) return;
+    state[key] = el.checked;
+    el.addEventListener('change',()=>{ state[key]=el.checked; if(after) after(); updateSummary(); });
+  };
+  bindCheck('volume','volume');
+  bindCheck('hostPlan','hostPlan');
+  bindCheck('emergency','emergency');
+  const syncContract = () => { const w = $('#contractFreqWrap'); if(w) w.style.display = state.contract ? '' : 'none'; };
+  bindCheck('contract','contract', syncContract);
+  syncContract();
 
-  // Commercial contract
-  const co = $('#contract');
-  if(co) co.addEventListener('change',()=>{
-    state.contract=co.checked;
-    $('#contractFreqWrap').style.display = state.contract ? '' : 'none';
-    updateSummary();
-  });
   $$('input[name="contractFreq"]').forEach(r=>{
     r.addEventListener('change',()=>{ state.contractFreq=r.value; updateSummary(); });
   });
 
-  // Add-ons (residential)
-  $$('.addon-check').forEach(c=>{
+  // Add-on tick boxes (home, Airbnb, business)
+  const bindSet = (selector, set) => $$(selector).forEach(c=>{
+    if(c.checked) set.add(c.value);
     c.addEventListener('change',()=>{
-      if(c.checked) state.addons.add(c.value); else state.addons.delete(c.value);
+      if(c.checked) set.add(c.value); else set.delete(c.value);
       updateSummary();
     });
   });
+  bindSet('.addon-check', state.addons);
+  bindSet('.abnb-check', state.airbnbAddons);
+  bindSet('.comm-check', state.commAddons);
 
   // Quantity add-ons
   $$('.qty').forEach(w=>{
     const key = w.dataset.key;
     const input = w.querySelector('input');
-    const minus = w.querySelector('.q-minus');
-    const plus  = w.querySelector('.q-plus');
+    const max = parseInt(input.max,10) || 99;
     const set = v => {
-      v = Math.max(0, Math.min(99, parseInt(v)||0));
+      v = Math.max(0, Math.min(max, parseInt(v,10)||0));
       input.value = v;
       if(w.dataset.group==='comm') state.commQty[key]=v; else state.qty[key]=v;
       updateSummary();
     };
-    minus.addEventListener('click',()=>set(parseInt(input.value)-1));
-    plus.addEventListener('click',()=>set(parseInt(input.value)+1));
+    w.querySelector('.q-minus').addEventListener('click',()=>set(parseInt(input.value,10)-1));
+    w.querySelector('.q-plus').addEventListener('click',()=>set((parseInt(input.value,10)||0)+1));
     input.addEventListener('change',()=>set(input.value));
-  });
-
-  // Airbnb add-ons
-  $$('.abnb-check').forEach(c=>{
-    c.addEventListener('change',()=>{
-      if(c.checked) state.airbnbAddons.add(c.value); else state.airbnbAddons.delete(c.value);
-      updateSummary();
-    });
-  });
-  // Commercial add-ons
-  $$('.comm-check').forEach(c=>{
-    c.addEventListener('change',()=>{
-      if(c.checked) state.commAddons.add(c.value); else state.commAddons.delete(c.value);
-      updateSummary();
-    });
+    set(input.value);
   });
 
   // Contact fields
   ['name','email','phone','address','date','notes'].forEach(k=>{
     const el = $('#f_'+k); if(!el) return;
-    el.addEventListener('input',()=>{ state.contact[k]=el.value; });
+    state.contact[k] = el.value;
+    el.addEventListener('input',()=>{ state.contact[k]=el.value; el.classList.remove('invalid'); });
   });
+  // No past dates
+  const dateEl = $('#f_date');
+  if(dateEl){
+    const d = new Date();
+    dateEl.min = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
 
   // Navigation
   $$('.qnext').forEach(b=>b.addEventListener('click',()=>{
     const target = state.step+1;
     if(target>=stepTitles.length) return;
-    // Basic per-step validation
-    if(state.step===0 && !state.service){ alert('Please choose a service.'); return; }
+    if(state.step===0 && !state.service){ showError('Please choose a service to continue.'); return; }
     if(state.step===1){
-      if(state.service==='residential' && !state.bedrooms){ alert('Please choose home size.'); return; }
-      if(state.service==='airbnb' && !state.bedrooms){ alert('Please choose property size.'); return; }
-      if(state.service==='commercial' && !state.size){ alert('Please choose facility size.'); return; }
+      if(state.service==='residential' && !state.bedrooms){ showError('Please choose your home size.'); return; }
+      if(state.service==='airbnb' && !state.bedrooms){ showError('Please choose the property size.'); return; }
+      if(state.service==='commercial' && !state.size){ showError('Please choose the facility size.'); return; }
     }
-    showPanel(target);
+    showPanel(target, true);
   }));
-  $$('.qback').forEach(b=>b.addEventListener('click',()=>{ if(state.step>0) showPanel(state.step-1); }));
+  $$('.qback').forEach(b=>b.addEventListener('click',()=>{ if(state.step>0) showPanel(state.step-1, true); }));
 
   // Submit
   const form = $('#quoteForm');
   if(form) form.addEventListener('submit', e=>{
     e.preventDefault();
+    // Enter pressed on an earlier step: treat it as Continue.
+    if(state.step < stepTitles.length-1){ const n = $$('.qpanel')[state.step].querySelector('.qnext'); if(n) n.click(); return; }
+    clearError();
     const c = state.contact;
-    if(!c.name || !c.email || !c.phone){
-      alert('Please fill in name, email, and phone so we can send your quote.'); return;
+    const bad = [];
+    if(!c.name.trim()) bad.push(['name','your name']);
+    if(c.phone.replace(/\D/g,'').length < 10) bad.push(['phone','a 10-digit phone number']);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) bad.push(['email','a valid email address']);
+    if(bad.length){
+      bad.forEach(([k])=>$('#f_'+k).classList.add('invalid'));
+      showError('Please add ' + bad.map(b=>b[1]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' so we can send your quote.');
+      $('#f_'+bad[0][0]).focus();
+      return;
     }
-    const {base,label} = calcBase();
-    const addons = calcAddons();
-    const total = (base||0) + addons.reduce((a,b)=>a+b.price,0);
-    // Build a mailto body
-    const summary = [
-      'Hi Rainns Management — I would like to request the following service:',
-      '',
-      `Service: ${state.service}${label?' ('+label+')':''}`,
-      `Frequency: ${PRICING.freqLabel[state.frequency]||''}`,
-      addons.length ? 'Add-ons: '+addons.map(a=>a.label+' — '+fmt(a.price)).join(', ') : '',
-      base===null ? 'Base: Requires a walkthrough / custom quote.' : `Base price: ${fmt(base)}`,
-      total ? `Estimated total: ${fmt(total)}` : '',
-      '',
-      `Name: ${c.name}`,
-      `Phone: ${c.phone}`,
-      `Email: ${c.email}`,
-      c.address ? `Address: ${c.address}` : '',
-      c.date ? `Preferred date: ${c.date}` : '',
-      c.notes ? `Notes: ${c.notes}` : '',
-    ].filter(Boolean).join('\n');
-    const subject = encodeURIComponent(`Cleaning quote request — ${c.name}`);
-    const body = encodeURIComponent(summary);
-    window.location.href = `mailto:aresivan15@icloud.com?subject=${subject}&body=${body}`;
+    const text = buildQuoteText();
+    const mailto = `mailto:${QUOTE_EMAIL}?subject=${encodeURIComponent('Cleaning quote request — '+c.name.trim())}&body=${encodeURIComponent(text)}`;
 
-    // Also show confirmation
-    $('#quoteDone').classList.remove('hidden');
-    $('#quoteDone').scrollIntoView({behavior:'smooth',block:'center'});
+    // Show the quote on the page too, so it is never lost if no email app opens.
+    const done = $('#quoteDone');
+    if(done){
+      $('#quoteText').textContent = text;
+      $('#quoteMail').href = mailto;
+      done.classList.remove('hidden');
+      done.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+    window.location.href = mailto;
   });
 
-  updateSummary();
+  // Copy button on the confirmation box
+  const copyBtn = $('#quoteCopy');
+  if(copyBtn) copyBtn.addEventListener('click', async ()=>{
+    const text = $('#quoteText').textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch(err){
+      const r = document.createRange(); r.selectNodeContents($('#quoteText'));
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { ok = document.execCommand('copy'); } catch(e2){ ok = false; }
+    }
+    copyBtn.textContent = ok ? 'Copied ✓' : 'Select the text above and copy';
+    setTimeout(()=>{ copyBtn.textContent = 'Copy quote'; }, 2500);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', initQuote);

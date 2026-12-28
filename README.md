@@ -14,8 +14,7 @@ A mobile-first, iOS-glassmorphic website for **Rainns Management** professional 
 ├── 404.html            # Custom not-found
 ├── robots.txt          # Search + AI crawler allowlist
 ├── sitemap.xml         # XML sitemap
-├── .nojekyll           # GitHub Pages: serve files as-is
-├── CNAME               # Custom domain (edit this file)
+├── CNAME               # Custom domain (mirrors the Pages setting)
 └── assets/
     ├── styles.css      # Full design system (glassmorphism, mobile-first)
     ├── app.js          # Quote calculator + mobile nav (vanilla JS)
@@ -27,26 +26,24 @@ A mobile-first, iOS-glassmorphic website for **Rainns Management** professional 
 
 ## Deploy to GitHub Pages
 
-1. Create a new GitHub repo (public).
-2. Upload the entire contents of this folder to the root of the repo.
-3. Go to **Settings → Pages**.
-4. Under "Build and deployment", set **Source: Deploy from a branch**, **Branch: main / (root)**.
-5. Save. Your site is live at `https://<your-username>.github.io/<repo-name>/` in about a minute.
+The live site is **https://rainn.io**. Every push to `main` is published automatically by
+`.github/workflows/static.yml` (Settings → Pages → Source: **GitHub Actions**). No build step.
 
 ### Custom domain
 
-1. Buy a domain (e.g. `rainn.io`).
-2. Edit the `CNAME` file in this repo to contain only your domain (one line).
-3. In your DNS provider, add **A records** pointing `@` to GitHub Pages IPs:
-   `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-4. And a **CNAME record** pointing `www` to `<your-username>.github.io`.
-5. In GitHub Settings → Pages, enter your custom domain and enable "Enforce HTTPS".
+The domain is set in **Settings → Pages → Custom domain** (`rainn.io`); with the Actions
+deploy that setting is what counts. The `CNAME` file is kept in step with it so a switch to
+"Deploy from a branch" would not point the site at the wrong domain. Keep
+**Enforce HTTPS** switched on.
+
+DNS: **A records** for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
+`185.199.111.153`, and a **CNAME** for `www` → `solarmason.github.io`.
 
 ## Editing the price catalog
 
 All prices live in **two places** and must be kept in sync:
 
-- **`assets/app.js`** — the `PRICING` object at the top drives the live calculator.
+- **`assets/app.js`** — the `PRICING` object drives the live calculator (and the add-on prices shown inside it).
 - **`pricing.html`** — the human-readable tables users browse.
 
 To change a price:
@@ -60,7 +57,7 @@ To change a price:
 - ✅ Unique `<title>` + `<meta description>` per page
 - ✅ Canonical URLs on every page
 - ✅ Open Graph + Twitter Card meta
-- ✅ JSON-LD structured data: `LocalBusiness`, `WebSite`, `BreadcrumbList`, `FAQPage`, `Service`
+- ✅ JSON-LD structured data: `LocalBusiness`, `WebSite`, `BreadcrumbList`, `FAQPage`, `Service` (no review/rating markup until real reviews are shown on the page)
 - ✅ `robots.txt` explicitly allows Google, Bing, Applebot, ChatGPT, Perplexity, Claude, Google-Extended
 - ✅ `sitemap.xml` submitted (submit it manually in Google Search Console + Bing Webmaster Tools)
 - ✅ Mobile-first responsive design with `viewport-fit=cover` (iOS safe areas)
