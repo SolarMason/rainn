@@ -71,8 +71,7 @@
     {"@type":"Offer","name":"Move-Out Cleaning","priceCurrency":"USD","price":"305"},
     {"@type":"Offer","name":"Airbnb Turnover","priceCurrency":"USD","price":"135"},
     {"@type":"Offer","name":"Commercial Cleaning","priceCurrency":"USD","price":"225"}
-  ],
-  "aggregateRating":{"@type":"AggregateRating","ratingValue":"5.0","reviewCount":"27"}
+  ]
 }
 </script>
 
@@ -81,12 +80,7 @@
   "@context":"https://schema.org",
   "@type":"WebSite",
   "name":"Rainns Management",
-  "url":"https://rainn.io/",
-  "potentialAction":{
-    "@type":"SearchAction",
-    "target":"https://rainn.io/services.html?q={search_term_string}",
-    "query-input":"required name=search_term_string"
-  }
+  "url":"https://rainn.io/"
 }
 </script>
 
@@ -502,7 +496,18 @@
             <h3>3. How often?</h3>
             <p class="hint">Recurring plans always beat one-time pricing — a maintained space takes less time to clean.</p>
 
-            <div class="svc-only" data-for="residential" style="display:none">
+            <div class="svc-only" data-for="residential" data-restype="move" style="display:none">
+              <p style="font-size:.9rem;color:var(--ink-2);margin-bottom:12px">Move-in / move-out cleans are priced per visit — there is no recurring schedule to pick.</p>
+              <div class="check-list">
+                <label class="check">
+                  <input type="checkbox" id="volume">
+                  <span class="c-label">Volume client<br><small style="color:var(--muted);font-weight:400">Landlords, realtors &amp; property managers · 4+ cleans a year</small></span>
+                  <span class="c-price">Save ~10%</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="svc-only" data-for="residential" data-restype="standard,deep" style="display:none">
               <div class="opt-grid">
                 <label class="opt"><input type="radio" name="frequency" value="once" checked><div class="opt-ico">1️⃣</div><div class="opt-label">One-time</div><div class="opt-sub">No commitment</div></label>
                 <label class="opt"><input type="radio" name="frequency" value="weekly"><div class="opt-ico">📅</div><div class="opt-label">Weekly</div><div class="opt-sub">Best rate</div></label>
@@ -550,11 +555,11 @@
           <!-- STEP 4: Add-ons -->
           <div class="qpanel" data-step="3">
             <h3>4. Add anything, any time</h3>
-            <p class="hint">Tap to add. Prices drop when you're on a recurring plan.</p>
+            <p class="hint">Tap to add. The price shown is what you pay — add-ons cost less on a recurring plan.</p>
 
             <!-- Residential add-ons -->
             <div class="svc-only" data-for="residential" style="display:none">
-              <h4 style="margin:14px 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--blush-2);font-weight:700;font-family:inherit">Kitchen & appliances</h4>
+              <h4 style="margin:14px 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--blush-text);font-weight:700;font-family:inherit">Kitchen & appliances</h4>
               <div class="check-list">
                 <label class="check"><input type="checkbox" class="addon-check" value="fridge"><span class="c-label">Inside refrigerator</span><span class="c-price"><s>$65</s>$49</span></label>
                 <label class="check"><input type="checkbox" class="addon-check" value="oven"><span class="c-label">Inside oven</span><span class="c-price"><s>$70</s>$55</span></label>
@@ -573,7 +578,7 @@
                 <label class="check"><input type="checkbox" class="addon-check" value="sanitize"><span class="c-label">High-touch sanitization</span><span class="c-price"><s>$95</s>$75</span></label>
               </div>
 
-              <h4 style="margin:20px 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--blush-2);font-weight:700;font-family:inherit">Per-unit add-ons</h4>
+              <h4 style="margin:20px 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--blush-text);font-weight:700;font-family:inherit">Per-unit add-ons</h4>
               <div class="check-list">
                 <div class="check" style="cursor:default">
                   <span class="c-label">Interior windows<br><small style="color:var(--muted);font-weight:400">$10–$12 each</small></span>
@@ -643,8 +648,15 @@
               <button type="submit" class="btn btn-primary btn-lg">Send my quote →</button>
             </div>
 
-            <div id="quoteDone" class="hidden" style="margin-top:20px;padding:16px 18px;background:rgba(138,154,107,.15);border:1px solid rgba(138,154,107,.35);border-radius:12px;color:var(--sage-2);font-weight:600">
-              ✓ Your email app should have opened with everything filled in. If nothing happened, call us at <a href="tel:+15704684396">570.468.4396</a>.
+            <div id="quoteDone" class="quote-done hidden" role="status">
+              <h4>✓ One more step — press send in your email app</h4>
+              <p>Your email app should have opened with this quote filled in. If it didn't, copy the quote below and send it to us, or call <a href="tel:+15704684396">570.468.4396</a>.</p>
+              <pre id="quoteText"></pre>
+              <div class="done-actions">
+                <button type="button" id="quoteCopy" class="btn btn-primary">Copy quote</button>
+                <a id="quoteMail" class="btn btn-glass" href="mailto:aresivan15@icloud.com">Open email again</a>
+                <a class="btn btn-ghost" href="tel:+15704684396">Call us</a>
+              </div>
             </div>
           </div>
         </form>
