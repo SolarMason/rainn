@@ -253,7 +253,7 @@ const PHONE_TEL = '+15704684396';
 const QUOTE_EMAIL = 'aresivan15@icloud.com';
 const EMERGENCY_RATE = 0.25;
 // Arrival windows inside working hours (Mon–Sat, 7am–7pm)
-const WINDOWS = {any:'Any time 7am–7pm', morning:'Morning 7–11am', midday:'Midday 11am–3pm', afternoon:'Afternoon 3–7pm'};
+const WINDOWS = {any:'Any time', morning:'Morning 7–11am', midday:'Midday 11am–3pm', afternoon:'Afternoon 3–7pm'};
 const CLOSED_DAY = 0; // Sunday
 // "sms:number?&body=" is the form both iPhone and Android accept.
 const smsHref = body => `sms:${PHONE_TEL}?&body=${encodeURIComponent(body)}`;
@@ -527,17 +527,17 @@ function buildQuoteText(){
     `Plan: ${planLabel()}`,
     base===null ? 'Price: needs a free walkthrough' : `Base: ${fmt(base)}`,
     ...addons.map(a=>`+ ${a.label}: ${fmt(a.price)}`),
-    total ? `Est. total: ${fmt(total)}${recurring?' per visit':''}${then?' first visit':''}` : '',
-    then ? `Then ${fmt(then)} per visit` : '',
+    total ? `Est. total: ${fmt(total)}${recurring?' per visit':''}${then?' first visit':''}` : null,
+    then ? `Then ${fmt(then)} per visit` : null,
     '',
     `When: ${c.date ? prettyDate(c.date) : 'Flexible'} · ${WINDOWS[c.window] || WINDOWS.any}`,
     `Where: ${c.address.trim()}`,
-    c.entry ? `Entry: ${c.entry}` : '',
+    c.entry ? `Entry: ${c.entry}` : null,
     `Name: ${c.name.trim()}`,
-    c.email.trim() ? `Email: ${c.email.trim()}` : '',
-    c.notes.trim() ? `Notes: ${c.notes.trim()}` : '',
+    c.email.trim() ? `Email: ${c.email.trim()}` : null,
+    c.notes.trim() ? `Notes: ${c.notes.trim()}` : null,
   ];
-  return lines.filter((l,i,arr)=> l!=='' || (i>0 && arr[i-1]!=='')).join('\n').trim();
+  return lines.filter(l=>l!==null).join('\n').trim();
 }
 
 /* ============================================================
@@ -705,7 +705,7 @@ function initQuote(){
       $('#quoteSms').classList.add('hidden');
     }
     done.classList.remove('hidden');
-    done.scrollIntoView({behavior:'smooth',block:'center'});
+    done.scrollIntoView({behavior:'smooth',block:'start'});
     if(CAN_TEXT) window.location.href = sms;
   });
 

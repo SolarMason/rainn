@@ -851,3 +851,30 @@ table.price th,table.price td{border-bottom:.5px solid var(--hair)}
 
 .qnav > span:empty{display:none}
 .qty input{border:0;border-radius:0;width:38px;height:auto}
+
+/* ---- Cross-device polish ---- */
+.quote-done{scroll-margin-top:calc(var(--header-h) + 12px)}
+/* Comfortable tap targets for text links */
+.svc .svc-cta{min-height:44px;align-items:center;margin-bottom:-10px}
+.foot-contact a{min-height:44px;margin-bottom:0}
+.foot-contact br{display:none}
+.foot-contact a{display:flex}
+.foot-col ul li{margin-bottom:0}
+.foot-col ul li a{display:inline-flex;align-items:center;min-height:40px}
+/* Small phones (iPhone SE and similar) */
+@media (max-width:380px){
+  .hero-copy .badge{font-size:.68rem;letter-spacing:.04em;padding:6px 12px;white-space:nowrap}
+  .quote{padding:16px}
+  .seg span{font-size:.78rem;padding:8px 2px}
+  .opt .opt-sub{font-size:.72rem}
+}
+/* Tablets: buttons sit side by side again */
+@media (min-width:600px) and (max-width:959px){
+  .hero-actions .btn,.cta-band .cta-row .btn{flex:0 1 auto}
+}
+/* Phone held sideways: shorter header and tab bar */
+@media (max-width:959px) and (max-height:480px) and (orientation:landscape){
+  .tabbar a{flex-direction:row;gap:8px;min-height:40px;font-size:.78rem}
+  .tabbar a svg{width:20px;height:20px}
+  body{padding-bottom:calc(46px + env(safe-area-inset-bottom))}
+}
